@@ -66,6 +66,7 @@ class ProfileMenuPage extends StatelessWidget {
 
                       child: Center(
                         child: Text(
+                          // [AUTH-ISSUE][MEDIUM] Empty-String RangeError Crash: Crashes with `RangeError` if `user_name` is `""` (non-null empty string).
                           (LocalStorage.sharedPreferences!.getString(
                                     'user_name',
                                   )?[0] ??

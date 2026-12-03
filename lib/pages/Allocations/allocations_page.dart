@@ -102,9 +102,10 @@ class _AllocationPageState extends State<AllocationPage> {
                 onTap: () {
                   final statusId = stage.sId;
                   if (kDebugMode) {
-                    debugPrint(
-                      '--- CHIP TAPPED: Name: ${stage.name}, ID: ${stage.sId} ---',
-                    );
+                    // commented on nov 26 for auth optim
+                    // debugPrint(
+                    //   '--- CHIP TAPPED: Name: ${stage.name}, ID: ${stage.sId} ---',
+                    // );
                   }
                   if (statusId != null && statusId.isNotEmpty) {
                     allocationController.toggleStatus(statusId, context);

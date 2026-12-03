@@ -13,36 +13,19 @@ class SplashController extends GetxController {
   }
 
   Future<void> checkLogin() async {
+    // [AUTH-ISSUE][HIGH] Blind Presence-Only Auth Guard: Hardcoded 2s delay and only checks `token != null && token.isNotEmpty` with no JWT expiry (`exp`) or `/me` backend validation; an expired token enters `BottomNavigationBarPage` + starts polling before crashing into concurrent 401s.
     await Future.delayed(const Duration(seconds: 2));
 
     final token = LocalStorage.sharedPreferences?.getString("token");
 
-// Old comments , before Nov 3 2026 Tuesday.
-    // print(
-      // "🔐 Saved token exists: "
-      // "${token != null && token.isNotEmpty}",
-    // );
-
     if (token != null && token.isNotEmpty) {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("✅ User already logged in");
-
-      // Start notifications for restored session.
       if (Get.isRegistered<NotificationController>()) {
-// Old comments , before Nov 3 2026 Tuesday.
-        // print("🔔 Starting notification polling...");
-
         Get.find<NotificationController>().startNotificationPolling();
       } else {
-// Old comments , before Nov 3 2026 Tuesday.
-        // print("❌ NotificationController is not registered");
       }
 
       Get.offAll(() => BottomNavigationBarPage());
     } else {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("❌ User is not logged in");
-
       Get.offAll(() => const LoginPage());
     }
   }

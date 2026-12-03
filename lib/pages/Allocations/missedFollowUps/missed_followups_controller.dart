@@ -133,16 +133,17 @@ class AllMissFUpsController extends GetxController {
               .map((lead) => _getLeadId(lead) ?? '<missing>')
               .toList();
 
-    debugPrint(
-      '[MissedFUps][display][$source] '
-      'rawRecordsFetched=$_rawRecordsFetched afterDedup=${leads.length} '
-      'selectedStageId=${stageId ?? '<none>'} '
-      'selectedStageName=${stageName ?? '<none>'} '
-      'beforeStageFilter=${leads.length} afterStageFilter=${stageFiltered.length} '
-      'stageRejectedIds=$stageRejectedIds searchActive=${query.isNotEmpty} '
-      'afterSearch=${searchFiltered.length} '
-      'searchRejectedIds=$searchRejectedIds finalDisplayed=${searchFiltered.length}',
-    );
+    // commented on nov 26 for auth optim
+    // debugPrint(
+    //   '[MissedFUps][display][$source] '
+    //   'rawRecordsFetched=$_rawRecordsFetched afterDedup=${leads.length} '
+    //   'selectedStageId=${stageId ?? '<none>'} '
+    //   'selectedStageName=${stageName ?? '<none>'} '
+    //   'beforeStageFilter=${leads.length} afterStageFilter=${stageFiltered.length} '
+    //   'stageRejectedIds=$stageRejectedIds searchActive=${query.isNotEmpty} '
+    //   'afterSearch=${searchFiltered.length} '
+    //   'searchRejectedIds=$searchRejectedIds finalDisplayed=${searchFiltered.length}',
+    // );
   }
 
   static bool matchesLeadStatus(
@@ -565,13 +566,14 @@ class AllMissFUpsController extends GetxController {
               : records.length >= _pageSize);
 
       if (kDebugMode) {
-        debugPrint(
-          '[MissedFUps][page] page=$loadedPage rawPageCount=${records.length} '
-          'backendTotal=$responseTotal totalPages=$totalPages '
-          'rawRecordsFetched=$_rawRecordsFetched afterDedup=${leads.length} '
-          'deduplicatedCount=${discardedDuplicateIds.length} '
-          'deduplicatedIds=$discardedDuplicateIds',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '[MissedFUps][page] page=$loadedPage rawPageCount=${records.length} '
+        //   'backendTotal=$responseTotal totalPages=$totalPages '
+        //   'rawRecordsFetched=$_rawRecordsFetched afterDedup=${leads.length} '
+        //   'deduplicatedCount=${discardedDuplicateIds.length} '
+        //   'deduplicatedIds=$discardedDuplicateIds',
+        // );
       }
       _logDisplayDiagnostics('page-$loadedPage');
 

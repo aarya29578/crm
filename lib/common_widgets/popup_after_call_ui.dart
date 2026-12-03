@@ -85,9 +85,10 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
         final stages = homeController.allLeadStageRes.value.data ?? [];
         final leadData = leadDetailsController.allLeadDetailRes.value.data;
 
-        print(
-          "PopupAfterCallUi: initState - stages: ${stages.length}, leadData: ${leadData != null}",
-        );
+        // commented on nov 26 for auth optim
+        // print(
+        //   "PopupAfterCallUi: initState - stages: ${stages.length}, leadData: ${leadData != null}",
+        // );
 
         if (leadData != null && leadData.sId == widget.leadId) {
           setState(() {
@@ -106,7 +107,8 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
           });
         }
 
-        print("PopupAfterCallUi: initState - selectedStageId: $selectedStageId");
+        // commented on nov 26 for auth optim
+        // print("PopupAfterCallUi: initState - selectedStageId: $selectedStageId");
 
         if (selectedStageId != null) {
           await fetchStageFields(selectedStageId!);
@@ -117,9 +119,10 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
               : null;
 
           if (selectedStageObj != null) {
-            print(
-              "PopupAfterCallUi: initState - stage name: ${selectedStageObj.name}, hasSubStatus: ${selectedStageObj.hasSubStatus}",
-            );
+            // commented on nov 26 for auth optim
+            // print(
+            //   "PopupAfterCallUi: initState - stage name: ${selectedStageObj.name}, hasSubStatus: ${selectedStageObj.hasSubStatus}",
+            // );
           }
 
           if (selectedStageObj?.hasSubStatus == true) {
@@ -135,7 +138,8 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
           }
         }
       } catch (e) {
-        print("PopupAfterCallUi: initState error: $e");
+        // commented on nov 26 for auth optim
+        // print("PopupAfterCallUi: initState error: $e");
       } finally {
         if (mounted) {
           setState(() {

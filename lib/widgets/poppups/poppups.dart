@@ -6,6 +6,7 @@ import 'package:crm_flutter/pages/Auth/LoginPage.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:get/get.dart';
 
+// [AUTH-ISSUE][MEDIUM] Dead Unsafe Logout Path: Unused legacy popup calls unawaited `sharedPreferences!.clear()` and `Get.offAll(LoginPage())`, bypassing backend logout and timer/notification teardown.
 logoutpoppup(context) {
   return showModalBottomSheet(
     isScrollControlled: true,

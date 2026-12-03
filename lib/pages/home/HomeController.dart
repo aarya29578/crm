@@ -180,6 +180,7 @@ class HomeController extends GetxController {
   Rx<DateTime?> selectedStartDate = Rx<DateTime?>(null);
   Rx<DateTime?> selectedEndDate = Rx<DateTime?>(null);
   RxList<String> selectedStatusIds = <String>[].obs;
+  // [AUTH-ISSUE][HIGH] Stale Cross-Account User ID: Evaluated once at controller instantiation; because `HomeController` is not deleted on logout, User B inherits User A's `userId` and `selectedCampaigns`.
   final userId = LocalStorage.sharedPreferences!.getString('user_Id') ?? "User";
 
   Future<void> getDashboardData({

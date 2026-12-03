@@ -8,6 +8,7 @@ class SplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SplashController controller = Get.find<SplashController>();
+    // [AUTH-ISSUE][UX] Misleading Splash Copy: Displays `"Wait for 2 minutes"` while `SplashController` actually waits 2 seconds; should be replaced with branding + loading indicator.
     return Scaffold(body: Center(child: Text("Wait for 2 minutes")));
   }
 }

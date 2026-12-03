@@ -222,9 +222,10 @@ class AllocationController extends GetxController {
       );
 
       if (kDebugMode) {
-        debugPrint(
-          '--- CONTROLLER getAllLeads: Passing statusIds: $filterStatusIds ---',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '--- CONTROLLER getAllLeads: Passing statusIds: $filterStatusIds ---',
+        // );
       }
       final response = await DioApi().getAllLeads(
         page: currentPage,

@@ -1620,7 +1620,7 @@ class CallLogCard extends StatelessWidget {
                                             final filePath =
                                                 "${dir.path}/${item.originalName}";
 
-                                            /// DOWNLOAD FILE
+                                            // [AUTH-ISSUE][MEDIUM] Stray Dio Instance: Bypasses centralized `DioUtil.dio` client, timeouts, and auth policy.
                                             await Dio().download(
                                               item.documentUrl ?? '',
                                               filePath,

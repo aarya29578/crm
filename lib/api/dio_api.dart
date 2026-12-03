@@ -89,6 +89,7 @@ String _leadActionRequestDetails(RequestOptions request) {
 }
 
 class DioApi {
+  // [AUTH-ISSUE][CRITICAL] Broken Error Contract & Rigid Status Check: Only returns data on `statusCode == 201` (implicitly returns `null` on `200`), and `catch (e)` returns `e.toString()` instead of rethrowing `DioException`, causing silent failures in `AuthController.register()`.
   Future register(data) async {
     try {
       final response = await DioUtil.dio.post("$link/auth/signup", data: data);
@@ -100,12 +101,11 @@ class DioApi {
     }
   }
 
+  // [AUTH-ISSUE][MEDIUM] Untyped Auth Response: Returns raw dynamic `response.data` instead of parsing a typed `AuthResponseModel` / `UserModel`.
   Future login(data) async {
     try {
       final response = await DioUtil.dio.post("$link/auth/login", data: data);
-      // if (response.statusCode == 200) {
       return response.data;
-      // }
     } on DioException {
       rethrow;
     }
@@ -655,13 +655,15 @@ class DioApi {
           ? AllLeadDetailResponse(success: true)
           : AllLeadDetailResponse.fromResponseBody(response.data);
       if (kDebugMode) {
-        debugPrint(
-          '[LeadAction] ${_leadActionRequestDetails(response.requestOptions)}',
-        );
-        debugPrint(
-          '[LeadAction] HTTP $statusCode; '
-          'response=${_leadActionBodySummary(response.data)}',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '[LeadAction] ${_leadActionRequestDetails(response.requestOptions)}',
+        // );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '[LeadAction] HTTP $statusCode; '
+        //   'response=${_leadActionBodySummary(response.data)}',
+        // );
       }
       return result;
     } on DioException catch (error) {
@@ -669,11 +671,13 @@ class DioApi {
       final statusCode = error.response?.statusCode;
       final responseBody = _leadActionBodySummary(error.response?.data);
       if (kDebugMode) {
-        debugPrint('[LeadAction] failed $requestDetails');
-        debugPrint(
-          '[LeadAction] HTTP ${statusCode ?? '<no response>'}; '
-          'response=$responseBody',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint('[LeadAction] failed $requestDetails');
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '[LeadAction] HTTP ${statusCode ?? '<no response>'}; '
+        //   'response=$responseBody',
+        // );
       }
       throw Exception(
         '$requestDetails; HTTP ${statusCode ?? 'unknown'}; '
@@ -1330,9 +1334,10 @@ class DioApi {
       }
 
       if (kDebugMode) {
-        debugPrint(
-          '--- DIO REQUEST: Triggering /lead/all with queryParams: $queryParams ---',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '--- DIO REQUEST: Triggering /lead/all with queryParams: $queryParams ---',
+        // );
       }
       final response = await DioUtil.dio.get(
         "$link/lead/all?page=$page",
@@ -1346,9 +1351,10 @@ class DioApi {
           final firstLead = parsedResponse.data?.isNotEmpty == true
               ? parsedResponse.data!.first
               : null;
-          debugPrint(
-            '--- DIO RESPONSE: URL: ${response.realUri}; First lead stage ID returned: ${firstLead?.leadStageId?.sId} ---',
-          );
+          // commented on nov 26 for auth optim
+          // debugPrint(
+          //   '--- DIO RESPONSE: URL: ${response.realUri}; First lead stage ID returned: ${firstLead?.leadStageId?.sId} ---',
+          // );
         }
         return parsedResponse;
       } else {
@@ -1554,6 +1560,7 @@ class DioApi {
     }
   }
 
+  // [AUTH-ISSUE][HIGH] Stray Dio Instance & Error Swallowing: Instantiates raw `Dio()` bypassing `DioUtil` interceptors/timeouts, manually injects token, and catches all errors returning `[]` (which can wipe locally cached follow-ups).
   Future<List<FollowUpData>> fetchTodayFollowUps() async {
     try {
       final now = DateTime.now().toUtc().toIso8601String();
@@ -1574,10 +1581,8 @@ class DioApi {
         final jsonData = response.data;
 
         if (jsonData['success'] == true) {
-          //Parse full response
           final model = FollowUpResponse.fromJson(jsonData);
 
-          // return list safely
           return model.data ?? [];
         } else {
           return [];
@@ -1586,8 +1591,6 @@ class DioApi {
         return [];
       }
     } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Follow-up API error: $e");
       return [];
     }
   }
@@ -1652,10 +1655,11 @@ class DioApi {
         final rawData = responseBody is Map ? responseBody['data'] : null;
         final rawRecords = rawData is List ? rawData : const <dynamic>[];
         final backendTotal = responseBody is Map ? responseBody['total'] : null;
-        debugPrint(
-          '[MissedFUps][response] status=${res.statusCode} page=$page '
-          'backendTotal=$backendTotal rawPageCount=${rawRecords.length}',
-        );
+        // commented on nov 26 for auth optim
+        // debugPrint(
+        //   '[MissedFUps][response] status=${res.statusCode} page=$page '
+        //   'backendTotal=$backendTotal rawPageCount=${rawRecords.length}',
+        // );
         final recordDiagnostics = rawRecords
             .map((record) {
               if (record is! Map) {
@@ -1681,7 +1685,8 @@ class DioApi {
               return 'leadId=$leadId followUpId=$followUpId followUpDate=$followUpDate';
             })
             .join('; ');
-        debugPrint('[MissedFUps][response] records=[$recordDiagnostics]');
+        // commented on nov 26 for auth optim
+        // debugPrint('[MissedFUps][response] records=[$recordDiagnostics]');
       }
 
       if (res.statusCode == 200) {

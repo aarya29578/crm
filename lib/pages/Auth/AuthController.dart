@@ -13,51 +13,30 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 class AuthController extends GetxController {
+  // [AUTH-ISSUE][LOW] Inverted State Naming & Unreset Mode: `showPass` actually means `obscurePassword`; `isLogin` is never reset to `true` on logout even though this controller is `permanent: true`.
   RxBool isLogin = true.obs;
   RxBool showPass = true.obs;
 
-
-  // ============================================================
-  // CHECK LOGIN STATUS
-  // ============================================================
-
+  // [AUTH-ISSUE][LOW] Unused Dead Method: `isLoggedIn()` has no callers in the codebase.
   Future<bool> isLoggedIn() async {
     final token = LocalStorage.sharedPreferences?.getString('token');
 
     return token != null && token.isNotEmpty;
   }
 
-  // ============================================================
-  // REQUEST REQUIRED PERMISSIONS AFTER LOGIN
-  // ============================================================
-
   Future<void> requestRequiredPermissions() async {
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("🔐 Requesting required permissions...");
-
     final statuses = await [
       Permission.phone,
       Permission.contacts,
     ].request();
-
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("📱 Phone permission: ${statuses[Permission.phone]}");
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("👤 Contacts permission: ${statuses[Permission.contacts]}");
-
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("✅ Permission request completed");
   }
-  // ============================================================
-  // REGISTER
-  // ============================================================
 
+  // [AUTH-ISSUE][CRITICAL] Swallowed Sign-Up Errors & TypeError Crash: `DioApi.register()` returns `e.toString()` (String) on error or `null` on HTTP 200; indexing `response['status']` throws `_TypeError`/`NoSuchMethodError`, which `catch (e)` swallows silently with zero UI feedback.
+  // [AUTH-ISSUE][HIGH] Discarded Registration Token & User Data: Backend returns a valid JWT + user/role/permissions on `/auth/signup`, but this method ignores them and forces manual re-login.
+  // [AUTH-ISSUE][HIGH] Architecture Violation & Unsafe BuildContext: Passes `BuildContext` into controller and calls UI `successPopup(context, ...)` after an `await` gap (`use_build_context_synchronously` crash risk if widget unmounts).
   Future register(data, context) async {
     try {
-
       final response = await DioApi().register(data);
-
-      debugPrint('[SIGNUP-FLOW] 2. AuthController received response (${response.runtimeType}): $response');
 
       if (response['status'] == "success") {
         isLogin.value = true;
@@ -65,50 +44,26 @@ class AuthController extends GetxController {
         successPopup(context, "User registered Successfully.");
       }
     } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Register Error : $e");
-
-      debugPrint('[SIGNUP-FLOW] 3. AuthController caught error: $e');
     }
   }
 
-  // ============================================================
-  // LOGIN
-  // ============================================================
-
+  // [AUTH-ISSUE][HIGH] Missing Non-Success Branch & Optional Token Guard: No `else` branch if `response['status'] != "success"` (fails silently), and navigation runs even if `response['token']` is null.
+  // [AUTH-ISSUE][CRITICAL] Plain-Text Token Storage & Discarded Claims: Saves 7-day JWT into unencrypted `SharedPreferences` and discards `user.role`, `user.permissions`, `user.tenant`, `user.email` (no typed `AuthResponseModel`).
+  // [AUTH-ISSUE][HIGH] Stale Cross-Account Storage Pollution: Conditional `if (campaignName != null)` / `if (phone != null)` skips `.remove()` when a new user lacks those fields, leaking the previous user's values.
+  // [AUTH-ISSUE][MEDIUM] Phone Stored as Integer: `setInt('phone_number', int.tryParse(phone) ?? 0)` strips leading zeroes and saves `0` for formatted numbers (e.g., `+91 ...`).
+  // [AUTH-ISSUE][MEDIUM] Unused Context Param & Force-Unwrapped `Get.context!`: Accepts `context` parameter but ignores it, force-unwrapping `Get.context!` 5 times across snackbars.
+  // [AUTH-ISSUE][MEDIUM] FollowUpController Timing Asymmetry: `Get.isRegistered<FollowUpController>()` is false on first cold-start login (registered later in `BottomNavigationBarPage`) but true on re-login.
+  // [AUTH-ISSUE][HIGH] Broken Error Mapping: Maps `400` -> `"User not found!"`, `404` -> `"Incorrect email or password!"`, and lumps `401`, `403`, `500`, and offline/timeout (`status == null`) into `"Server error"`.
   Future login(data, context) async {
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("🔥 LOGIN BUTTON HAS CALLED SUCCESSFULLY");
-// Old comments , before Nov 3 2026 Tuesday.
-    // print("🔥 LOGIN DATA: $data");
-
     try {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("🔥 CALLING LOGIN API...");
-
       final response = await DioApi().login(data);
 
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("🔥 LOGIN API RESPONSE: $response");
-
-      // ========================================================
-      // LOGIN SUCCESS
-      // ========================================================
-
       if (response['status'] == "success") {
-        // ------------------------------------------------------
-        // Save Token
-        // ------------------------------------------------------
-
         final token = response['token'];
 
         if (token != null) {
           await LocalStorage.sharedPreferences!.setString('token', token);
         }
-
-        // ------------------------------------------------------
-        // Save User Name
-        // ------------------------------------------------------
 
         final userName = response['user']?['name'];
 
@@ -119,19 +74,11 @@ class AuthController extends GetxController {
           );
         }
 
-        // ------------------------------------------------------
-        // Save User ID
-        // ------------------------------------------------------
-
         final userId = response['user']?['id'] ?? response['user']?['_id'];
 
         if (userId != null) {
           await LocalStorage.sharedPreferences!.setString('user_Id', userId);
         }
-
-        // ------------------------------------------------------
-        // Save Campaign
-        // ------------------------------------------------------
 
         final campaignData = response['user']?['campaign'];
 
@@ -149,10 +96,6 @@ class AuthController extends GetxController {
             campaignName,
           );
         }
-
-        // ------------------------------------------------------
-        // Save Phone Number
-        // ------------------------------------------------------
 
         final phone = response['user']?['phone'];
 
@@ -172,66 +115,30 @@ class AuthController extends GetxController {
           }
         }
 
-        // ------------------------------------------------------
-        // Login Success Message
-        // ------------------------------------------------------
-
         ScaffoldMessenger.of(Get.context!).showSnackBar(
           const SnackBar(content: Text("User logged in Successfully")),
         );
-
-        // ------------------------------------------------------
-        // Password Manager
-        // ------------------------------------------------------
 
         await Future.delayed(const Duration(milliseconds: 800));
 
         TextInput.finishAutofillContext();
 
-        // ------------------------------------------------------
-        // Re-init Follow-up Reminders
-        // ------------------------------------------------------
-
         if (Get.isRegistered<FollowUpController>()) {
           await Get.find<FollowUpController>().init();
         }
 
-        // ======================================================
-        // START NOTIFICATION POLLING
-        // ======================================================
-
         if (Get.isRegistered<NotificationController>()) {
-// Old comments , before Nov 3 2026 Tuesday.
-          // print("🔔 Starting notification polling after login...");
-
           Get.find<NotificationController>().startNotificationPolling();
         } else {
-// Old comments , before Nov 3 2026 Tuesday.
-          // print("❌ NOTIFICATION CONTROLLER NOT REGISTERED.");
         }
 
-        // ------------------------------------------------------
-              // ------------------------------------------------------
-        // REQUEST REQUIRED PERMISSIONS
-        // ------------------------------------------------------
-
         await requestRequiredPermissions();
-
-        // ------------------------------------------------------
-        // Navigate to Main App
-        // ------------------------------------------------------
 
         Get.offAll(() => BottomNavigationBarPage());
       }
     }
-    // ============================================================
-    // DIO ERROR
-    // ============================================================
     on DioException catch (e) {
       final status = e.response?.statusCode;
-
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("LOGIN ERROR STATUS: $status");
 
       if (status == 400) {
         ScaffoldMessenger.of(
@@ -246,66 +153,23 @@ class AuthController extends GetxController {
           Get.context!,
         ).showSnackBar(const SnackBar(content: Text("Server error")));
       }
-
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("TYPE: ${e.type}");
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("STATUS: ${e.response?.statusCode}");
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("DATA: ${e.response?.data}");
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("MESSAGE: ${e.message}");
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("ERROR OBJECT: ${e.error}");
     }
-    // ============================================================
-    // GENERAL ERROR
-    // ============================================================
     catch (e, stackTrace) {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Login Error: $e");
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Stack Trace: $stackTrace");
-
       ScaffoldMessenger.of(Get.context!).showSnackBar(
         SnackBar(content: Text("Something went wrong: ${e.toString()}")),
       );
     }
   }
 
-  // ============================================================
-  // LOGOUT
-  // ============================================================
-
+  // [AUTH-ISSUE][HIGH] Incomplete Teardown & State Leaks: Clears only 5 `SharedPreferences` keys; leaks `pending_outbound_call` storage, `NotificationController` Rx lists/unreadCount, `HomeController` (`userId`, `selectedCampaigns`), other permanent controllers, and native call listeners (`CallHelper.dispose()`, `IncomingCallService`).
   Future<void> logout() async {
     try {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Starting Logout...");
-
-      // ========================================================
-      // BACKEND LOGOUT
-      // ========================================================
-
       try {
         final response = await DioApi().logout();
-
-// Old comments , before Nov 3 2026 Tuesday.
-        // print("Logout API Response: $response");
       } on DioException catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
-        // print("Logout API Error: ${e.response?.data}");
-
-        // Continue local logout even if API fails.
       }
 
-      // ========================================================
-      // STOP NOTIFICATION POLLING
-      // ========================================================
-
       if (Get.isRegistered<NotificationController>()) {
-// Old comments , before Nov 3 2026 Tuesday.
-        // print("🛑 Stopping notification polling...");
-
         Get.find<NotificationController>().stopNotificationPolling();
 
         Get.find<NotificationController>().clearKnownNotificationIds();
@@ -329,17 +193,8 @@ class AuthController extends GetxController {
 
       final token = LocalStorage.sharedPreferences?.getString('token');
 
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("TOKEN AFTER LOGOUT: $token");
-
       Get.offAll(() => const LoginPage());
-
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Logout completed");
     } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("Logout Error: $e");
-
       Get.snackbar(
         "Logout Error",
         "Unable to logout. Please try again.",

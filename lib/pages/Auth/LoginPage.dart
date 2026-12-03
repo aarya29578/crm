@@ -39,19 +39,12 @@ class _LoginPageState extends State<LoginPage> {
                 child: FormBuilder(
                   key: _formKey,
 
-                  // =================================================
-                  // IMPORTANT
-                  // Groups email + password for Autofill
-                  // =================================================
                   child: AutofillGroup(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // =================================================
-                        // Title
-                        // =================================================
-
+                        // [AUTH-ISSUE][UX] Contradictory First-Time Greeting: Brand-new users see `"Welcome Back!"` on initial launch.
                         Text(
                           controller.isLogin.value
                               ? "Welcome Back!"
@@ -79,10 +72,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 20),
 
-                        // =================================================
-                        // Full Name - Signup only
-                        // =================================================
-
+                        // [AUTH-ISSUE][HIGH] Missing Field Validators & Trimming: Zero `FormBuilderValidators` attached (so `saveAndValidate()` always returns `true` even on blank fields) and no `valueTransformer` to trim accidental leading/trailing whitespace.
                         if (!controller.isLogin.value)
                           FormBuilderTextField(
                             name: 'name',
@@ -101,10 +91,7 @@ class _LoginPageState extends State<LoginPage> {
                         if (!controller.isLogin.value)
                           const SizedBox(height: 20),
 
-                        // =================================================
-                        // Company Name - Signup only
-                        // =================================================
-
+                        // [AUTH-ISSUE][HIGH] Missing Field Validators & Trimming: Zero `FormBuilderValidators` attached (so `saveAndValidate()` always returns `true` even on blank fields) and no `valueTransformer` to trim accidental leading/trailing whitespace.
                         if (!controller.isLogin.value)
                           FormBuilderTextField(
                             name: 'tenantName',
@@ -123,14 +110,10 @@ class _LoginPageState extends State<LoginPage> {
                         if (!controller.isLogin.value)
                           const SizedBox(height: 20),
 
-                        // =================================================
-                        // EMAIL
-                        // =================================================
-
+                        // [AUTH-ISSUE][HIGH] Missing Field Validators & Trimming: Zero `FormBuilderValidators` attached (so `saveAndValidate()` always returns `true` even on blank fields) and no `valueTransformer` to trim accidental leading/trailing whitespace.
                         FormBuilderTextField(
                           name: 'email',
 
-                          // Tell Android/iOS this is a username/email.
                           autofillHints: const [
                             AutofillHints.username,
                             AutofillHints.email,
@@ -156,18 +139,15 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 20),
 
-                        // =================================================
-                        // PASSWORD
-                        // =================================================
-
+                        // [AUTH-ISSUE][HIGH] Missing Field Validators & Trimming: Zero `FormBuilderValidators` attached (so `saveAndValidate()` always returns `true` even on blank fields) and no `valueTransformer` to trim accidental leading/trailing whitespace.
                         FormBuilderTextField(
                           name: 'password',
 
-                          // Tell Android/iOS this is a password.
                           autofillHints: const [
                             AutofillHints.password,
                           ],
 
+                          // [AUTH-ISSUE][UX] Inverted Password Visibility State/Icon: `showPass` starts `true` while obscuring text, and shows `Icons.visibility` when hidden instead of `Icons.visibility_off`.
                           obscureText:
                               controller.showPass.value,
 
@@ -175,6 +155,7 @@ class _LoginPageState extends State<LoginPage> {
                               TextInputAction.done,
 
                           decoration: InputDecoration(
+                            // [AUTH-ISSUE][UX] Inverted Password Visibility State/Icon: `showPass` starts `true` while obscuring text, and shows `Icons.visibility` when hidden instead of `Icons.visibility_off`.
                             suffixIcon:
                                 GestureDetector(
                               onTap: () {
@@ -209,13 +190,10 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 20),
 
-                        // =================================================
-                        // Login / Signup Button
-                        // =================================================
-
                         SizedBox(
                           width: double.infinity,
 
+                          // [AUTH-ISSUE][HIGH] No Loading State / Double-Tap Vulnerability: No `isLoading` flag or button disable while requests are in flight; rapid taps trigger parallel `POST /auth/signup` or `POST /auth/login` calls.
                           child: ElevatedButton(
                             onPressed: () async {
                               final isValid = _formKey
@@ -230,12 +208,9 @@ class _LoginPageState extends State<LoginPage> {
                               final formData =
                                   _formKey.currentState!.value;
 
-                              // ===========================================
-                              // SIGN UP
-                              // ===========================================
-
+                              // [AUTH-ISSUE][CRITICAL] Unawaited Register & Premature Form Wipe: `controller.register()` is not awaited, so `_formKey.currentState?.reset()` clears all 4 fields immediately before the API responds—even when registration fails.
+                              // [AUTH-ISSUE][CRITICAL] Credential Log Risk: Never log raw `formData` (contains plaintext password) without redaction/removal.
                               if (!controller.isLogin.value) {
-                                debugPrint('[SIGNUP-FLOW] 1. UI Sign Up button tapped with formData: $formData');
                                 controller.register(
                                   formData,
                                   context,
@@ -245,10 +220,6 @@ class _LoginPageState extends State<LoginPage> {
 
                                 return;
                               }
-
-                              // ===========================================
-                              // LOGIN
-                              // ===========================================
 
                               final requestData = {
                                 ...formData,
@@ -298,10 +269,6 @@ class _LoginPageState extends State<LoginPage> {
                         ),
 
                         const SizedBox(height: 40),
-
-                        // =================================================
-                        // Switch Login / Signup
-                        // =================================================
 
                         Row(
                           mainAxisAlignment:

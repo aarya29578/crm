@@ -1,6 +1,7 @@
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/api/dio_util.dart';
 import 'package:crm_flutter/common_widgets/notificationService.dart';
+import 'package:crm_flutter/core/config/app_config.dart';
 import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/notifications/notifications_controller.dart';
 import 'package:crm_flutter/pages/Allocations/WhatsappSMS/whatsapp_sms_controller.dart';
@@ -21,17 +22,22 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+//saftey check : if realease mode + http IP (testing) => error
+  AppConfig.validateConfig();
+
+  // [AUTH-ISSUE][MEDIUM] Init Order Hazard: `DioUtil.init()` runs before `LocalStorage.sharedPreferences` is initialized on the next line.
   await DioUtil.init();
 
   LocalStorage.sharedPreferences = await SharedPreferences.getInstance();
 
+  // [AUTH-ISSUE][HIGH] Unauthenticated Global Call Listeners: Initialized globally at boot and never paused/disposed on logout; `IncomingCallService` can fire API calls while logged out.
   CallHelper.initialize();
 
   // Initialize local notifications
   await NotificationService.init();
   await NotificationService.requestPermission();
 
-  // Initialize incoming call service
+  // [AUTH-ISSUE][HIGH] Unauthenticated Global Call Listeners: Initialized globally at boot and never paused/disposed on logout; `IncomingCallService` can fire API calls while logged out.
   IncomingCallService.initialize();
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -48,7 +54,7 @@ class MyApp extends StatelessWidget {
       navigatorKey: navigatorKey,
 
       initialBinding: BindingsBuilder(() {
-        // Auth Controller
+        // [AUTH-ISSUE][MEDIUM] Permanent Controllers Survive Logout: `AuthController` and `NotificationController` remain in memory across account switches without full state reset.
         Get.put(AuthController(), permanent: true);
 
         // Splash Controller
@@ -66,7 +72,7 @@ class MyApp extends StatelessWidget {
         // Local Notification Service
         Get.put(NotificationService());
 
-        // Notification API + Polling Controller
+        // [AUTH-ISSUE][MEDIUM] Permanent Controllers Survive Logout: `AuthController` and `NotificationController` remain in memory across account switches without full state reset.
         Get.put(NotificationController(), permanent: true);
 
         // WhatsApp / SMS Controller
