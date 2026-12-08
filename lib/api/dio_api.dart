@@ -225,16 +225,21 @@ class DioApi {
       }
 
       if (statusCode == 401) {
-        throw Exception('Unauthorized: Session expired or invalid authentication.');
+        throw Exception(
+          'Unauthorized: Session expired or invalid authentication.',
+        );
       }
 
       if (statusCode == 403) {
-        throw Exception('Forbidden: You do not have permission to view campaign fields.');
+        throw Exception(
+          'Forbidden: You do not have permission to view campaign fields.',
+        );
       }
 
       if (statusCode != null && statusCode >= 500) {
-        final serverMsg =
-            responseData is Map ? responseData['message']?.toString() : null;
+        final serverMsg = responseData is Map
+            ? responseData['message']?.toString()
+            : null;
         throw Exception(
           serverMsg != null && serverMsg.isNotEmpty
               ? 'Server error ($statusCode): $serverMsg'
@@ -246,11 +251,14 @@ class DioApi {
           e.type == DioExceptionType.sendTimeout ||
           e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.connectionError) {
-        throw Exception('Network connection error: Failed to connect to server.');
+        throw Exception(
+          'Network connection error: Failed to connect to server.',
+        );
       }
 
-      final errorMsg =
-          responseData is Map ? responseData['message']?.toString() : null;
+      final errorMsg = responseData is Map
+          ? responseData['message']?.toString()
+          : null;
       throw Exception(
         errorMsg != null && errorMsg.isNotEmpty
             ? errorMsg
@@ -438,9 +446,9 @@ class DioApi {
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
           response.statusCode! < 300) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // debugPrint(
-          // 'Lead detail GET /lead/$leadIdValue status=${response.statusCode}',
+        // 'Lead detail GET /lead/$leadIdValue status=${response.statusCode}',
         // );
         return AllLeadDetailResponse.fromJson(response.data);
       } else {
@@ -449,10 +457,10 @@ class DioApi {
         );
       }
     } on DioException catch (error) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // 'Lead detail GET /lead/$leadIdValue failed '
-        // 'status=${error.response?.statusCode} message=${error.message}',
+      // 'Lead detail GET /lead/$leadIdValue failed '
+      // 'status=${error.response?.statusCode} message=${error.message}',
       // );
       rethrow;
     } catch (e) {
@@ -547,6 +555,10 @@ class DioApi {
       final response = await DioUtil.dio.patch(
         "$link/lead/$leadId",
         data: formData,
+        options: Options(
+          sendTimeout: const Duration(seconds: 60),
+          receiveTimeout: const Duration(seconds: 60),
+        ),
       );
 
       if (response.statusCode == 200) {
@@ -567,9 +579,14 @@ class DioApi {
         "$link$endpoint",
         data: data,
         options: data is FormData
-            ? Options(contentType: "multipart/form-data")
+            ? Options(
+                contentType: "multipart/form-data",
+                sendTimeout: const Duration(seconds: 60),
+                receiveTimeout: const Duration(seconds: 60),
+              )
             : null,
       );
+
       final responseBody = response.data;
       final bodyMessage = responseBody is Map
           ? responseBody['message']?.toString()
@@ -578,16 +595,16 @@ class DioApi {
           response.statusCode! >= 200 &&
           response.statusCode! < 300 &&
           !(responseBody is Map && responseBody['success'] == false)) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // debugPrint('Lead update PATCH $endpoint status=${response.statusCode}');
         return response.data;
       } else {
         final message = bodyMessage ?? 'Failed to update lead';
         responseFailureLogged = true;
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // debugPrint(
-          // 'Lead update PATCH $endpoint failed '
-          // 'status=${response.statusCode} message=$message',
+        // 'Lead update PATCH $endpoint failed '
+        // 'status=${response.statusCode} message=$message',
         // );
         throw Exception('$message (HTTP ${response.statusCode ?? 'unknown'})');
       }
@@ -597,10 +614,10 @@ class DioApi {
           ? responseBody['message']?.toString()
           : null;
       final message = responseMessage ?? error.message ?? 'Request failed';
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // 'Lead update PATCH $endpoint failed '
-        // 'status=${error.response?.statusCode} message=$message',
+      // 'Lead update PATCH $endpoint failed '
+      // 'status=${error.response?.statusCode} message=$message',
       // );
       throw Exception(
         'Update lead error (HTTP '
@@ -608,10 +625,10 @@ class DioApi {
       );
     } catch (error) {
       if (!responseFailureLogged) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // debugPrint(
-          // 'Lead update PATCH $endpoint failed '
-          // 'status=unknown message=$error',
+        // 'Lead update PATCH $endpoint failed '
+        // 'status=unknown message=$error',
         // );
       }
       rethrow;
@@ -1031,15 +1048,15 @@ class DioApi {
         data: data,
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "+++++++++++++++++++++ Quote create start ++++++++++++++++++++++++++",
+      // "+++++++++++++++++++++ Quote create start ++++++++++++++++++++++++++",
       // );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "+++++++++++++++++++++ Quote create end ++++++++++++++++++++++++++",
+      // "+++++++++++++++++++++ Quote create end ++++++++++++++++++++++++++",
       // );
       if (response.statusCode == 200 || response.statusCode == 201) {
         return response.data;
@@ -1095,11 +1112,11 @@ class DioApi {
         data: data,
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("+++++++++++++++ Source ++++++++++++++++++++++++++++++++");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("+++++++++++++++++++++++++++++++++++++++++++++++");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1119,13 +1136,13 @@ class DioApi {
         data: data,
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "+++++++++++++++ Type create start ++++++++++++++++++++++++++++++++",
+      // "+++++++++++++++ Type create start ++++++++++++++++++++++++++++++++",
       // );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("+++++++++++++++ Type create end ++++++++++++++++++++++++++++++++");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1146,15 +1163,15 @@ class DioApi {
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "+++++++++++++++ Group create start ++++++++++++++++++++++++++++++++",
+      // "+++++++++++++++ Group create start ++++++++++++++++++++++++++++++++",
       // );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "++++++++++++++++ Group create end +++++++++++++++++++++++++++++++",
+      // "++++++++++++++++ Group create end +++++++++++++++++++++++++++++++",
       // );
       if (response.statusCode == 200 || response.statusCode == 201) {
         return response.data;
@@ -1174,15 +1191,15 @@ class DioApi {
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "+++++++++++++++ Lead Role create start ++++++++++++++++++++++++++++++++",
+      // "+++++++++++++++ Lead Role create start ++++++++++++++++++++++++++++++++",
       // );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(
-        // "++++++++++++++++ Lead Role create end +++++++++++++++++++++++++++++++",
+      // "++++++++++++++++ Lead Role create end +++++++++++++++++++++++++++++++",
       // );
     } catch (e) {
       throw Exception('An error occurred while creating lead role: $e');
@@ -1196,11 +1213,11 @@ class DioApi {
         data: data,
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("+++++++++++++++++++++++++++++++++++++++++++++++");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("+++++++++++++++++++++++++++++++++++++++++++++++");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1343,7 +1360,7 @@ class DioApi {
         "$link/lead/all?page=$page",
         queryParameters: queryParams.isNotEmpty ? queryParams : null,
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response);
       if (response.statusCode == 200) {
         final parsedResponse = AllLeadsResponse.fromJson(response.data);
@@ -1434,10 +1451,10 @@ class DioApi {
   // POST INCOMING CALL
   // POST INCOMING CALL
   Future postIncomingCall(Map<String, dynamic> data) async {
-// Old comments , before Nov 3 2026 Tuesday.
+    // Old comments , before Nov 3 2026 Tuesday.
     // debugPrint(
-      // '[incoming-call] ${DateTime.now().toIso8601String()} '
-      // 'event=api_request',
+    // '[incoming-call] ${DateTime.now().toIso8601String()} '
+    // 'event=api_request',
     // );
 
     final incomingCallUrl = "$link/call/incoming";
@@ -1449,10 +1466,10 @@ class DioApi {
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // '[incoming-call] ${DateTime.now().toIso8601String()} '
-        // 'event=api_response status=${response.statusCode}',
+      // '[incoming-call] ${DateTime.now().toIso8601String()} '
+      // 'event=api_response status=${response.statusCode}',
       // );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1466,11 +1483,11 @@ class DioApi {
 
       throw Exception('Failed to post incoming call: ${response.statusCode}');
     } on DioException catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // '[incoming-call] ${DateTime.now().toIso8601String()} '
-        // 'event=api_transport_error '
-        // 'status=${e.response?.statusCode ?? 'none'}',
+      // '[incoming-call] ${DateTime.now().toIso8601String()} '
+      // 'event=api_transport_error '
+      // 'status=${e.response?.statusCode ?? 'none'}',
       // );
 
       throw Exception(
@@ -1497,11 +1514,11 @@ class DioApi {
         data: data,
         options: Options(headers: headers),
       );
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // '[call-session] ${DateTime.now().toIso8601String()} '
-        // 'event=call_api_response status=${response.statusCode} '
-        // 'response_structure=${_responseStructure(response.data)}',
+      // '[call-session] ${DateTime.now().toIso8601String()} '
+      // 'event=call_api_response status=${response.statusCode} '
+      // 'response_structure=${_responseStructure(response.data)}',
       // );
       if (response.statusCode != 201 && response.statusCode != 200) {
         throw Exception(
@@ -1513,12 +1530,12 @@ class DioApi {
       }
       return response.data;
     } on DioException catch (error) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // '[call-session] ${DateTime.now().toIso8601String()} '
-        // 'event=call_api_transport_error '
-        // 'status=${error.response?.statusCode ?? 'none'} '
-        // 'response_structure=${_responseStructure(error.response?.data)}',
+      // '[call-session] ${DateTime.now().toIso8601String()} '
+      // 'event=call_api_transport_error '
+      // 'status=${error.response?.statusCode ?? 'none'} '
+      // 'response_structure=${_responseStructure(error.response?.data)}',
       // );
       rethrow;
     }
@@ -1537,11 +1554,11 @@ class DioApi {
       }
       throw Exception('Failed to start call tracking: ${response.statusCode}');
     } on DioException catch (error) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // debugPrint(
-        // '[call-session] ${DateTime.now().toIso8601String()} '
-        // 'event=start_call_api_transport_error '
-        // 'status=${error.response?.statusCode ?? 'none'}',
+      // '[call-session] ${DateTime.now().toIso8601String()} '
+      // 'event=start_call_api_transport_error '
+      // 'status=${error.response?.statusCode ?? 'none'}',
       // );
       rethrow;
     }
@@ -1560,21 +1577,13 @@ class DioApi {
     }
   }
 
-  // [AUTH-ISSUE][HIGH] Stray Dio Instance & Error Swallowing: Instantiates raw `Dio()` bypassing `DioUtil` interceptors/timeouts, manually injects token, and catches all errors returning `[]` (which can wipe locally cached follow-ups).
   Future<List<FollowUpData>> fetchTodayFollowUps() async {
     try {
       final now = DateTime.now().toUtc().toIso8601String();
-      String token = LocalStorage.sharedPreferences?.getString("token") ?? "";
 
-      final response = await Dio().get(
+      final response = await DioUtil.dio.get(
         "$link/lead/followup/today",
         queryParameters: {"currentTime": now},
-        options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-        ),
       );
 
       if (response.statusCode == 200) {
@@ -1582,7 +1591,6 @@ class DioApi {
 
         if (jsonData['success'] == true) {
           final model = FollowUpResponse.fromJson(jsonData);
-
           return model.data ?? [];
         } else {
           return [];
@@ -1769,46 +1777,50 @@ class DioApi {
         }
       }
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("CREATE LEAD REQUEST");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("Fields:");
       for (final field in formData.fields) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // print("${field.key}: ${field.value}");
       }
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("Documents: ${formData.files.length}");
 
       for (final file in formData.files) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // print("Document: ${file.value.filename}");
       }
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
 
       final response = await DioUtil.dio.post(
         "$link/lead",
         data: formData,
-        options: Options(contentType: "multipart/form-data"),
+        options: Options(
+          contentType: "multipart/form-data",
+          sendTimeout: const Duration(seconds: 60),
+          receiveTimeout: const Duration(seconds: 60),
+        ),
       );
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("CREATE LEAD RESPONSE");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print(response.data);
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("======================================");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1831,10 +1843,7 @@ class DioApi {
     DateTime? endDate,
   }) async {
     try {
-      Map<String, dynamic> queryParams = {
-        'page': page,
-        'limit': limit,
-      };
+      Map<String, dynamic> queryParams = {'page': page, 'limit': limit};
       if (search.trim().isNotEmpty) {
         queryParams['search'] = search.trim();
       }
@@ -1881,16 +1890,16 @@ class DioApi {
     try {
       final response = await DioUtil.dio.get("$link/location/countries");
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("STATUS : ${response.statusCode}");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("BODY : ${response.data}");
 
       return LocationResponse.fromJson(response.data);
     } on DioException catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("ERROR STATUS : ${e.response?.statusCode}");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("ERROR BODY : ${e.response?.data}");
       rethrow;
     }
@@ -1902,14 +1911,14 @@ class DioApi {
         "$link/location/states/$countryId",
       );
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("STATE STATUS : ${response.statusCode}");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("STATE BODY : ${response.data}");
 
       return LocationResponse.fromJson(response.data);
     } on DioException catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("STATE ERROR : ${e.response?.data}");
       rethrow;
     }
@@ -1919,14 +1928,14 @@ class DioApi {
     try {
       final response = await DioUtil.dio.get("$link/location/cities/$stateId");
 
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("CITY STATUS : ${response.statusCode}");
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("CITY BODY : ${response.data}");
 
       return LocationResponse.fromJson(response.data);
     } on DioException catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("CITY ERROR : ${e.response?.data}");
       rethrow;
     }

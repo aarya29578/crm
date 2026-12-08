@@ -22,6 +22,9 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity_x/velocity_x.dart';
+import 'package:crm_flutter/api/dio_util.dart';
+import 'package:crm_flutter/core/network/interceptors/auth_interceptor.dart';
+import 'package:crm_flutter/core/network/interceptors/campaign_interceptor.dart';
 
 class CallLogCard extends StatelessWidget {
   final context;
@@ -90,8 +93,8 @@ class CallLogCard extends StatelessWidget {
 
   final AllocationController allocationController =
       Get.isRegistered<AllocationController>()
-          ? Get.find<AllocationController>()
-          : Get.put(AllocationController());
+      ? Get.find<AllocationController>()
+      : Get.put(AllocationController());
 
   RxList<PlatformFile> selectedFiles = <PlatformFile>[].obs;
   RxList<String> removedFiles = <String>[].obs;
@@ -184,13 +187,26 @@ class CallLogCard extends StatelessWidget {
           // Pre-fill
           final leadData = leadDetailsController.allLeadDetailRes.value.data;
           if (leadData != null) {
-            for (final key in ['siteVisitDate', 'siteVisitDone', 'meetingDone']) {
+            for (final key in [
+              'siteVisitDate',
+              'siteVisitDone',
+              'meetingDone',
+            ]) {
               final savedValue = findSavedStageValueByKey(leadData, key);
               if (savedValue != null && savedValue.toString().isNotEmpty) {
-                final parsed = DateTime.tryParse(savedValue.toString())?.toLocal();
+                final parsed = DateTime.tryParse(
+                  savedValue.toString(),
+                )?.toLocal();
                 if (parsed != null) {
-                  dynamicDates[key] = DateTime(parsed.year, parsed.month, parsed.day);
-                  dynamicTimes[key] = TimeOfDay(hour: parsed.hour, minute: parsed.minute);
+                  dynamicDates[key] = DateTime(
+                    parsed.year,
+                    parsed.month,
+                    parsed.day,
+                  );
+                  dynamicTimes[key] = TimeOfDay(
+                    hour: parsed.hour,
+                    minute: parsed.minute,
+                  );
                 }
               }
             }
@@ -200,8 +216,10 @@ class CallLogCard extends StatelessWidget {
               final isTarget = isTargetStageDateTimeField(field);
 
               if (fieldType == 'datetime' || isTarget) {
-                final savedValue =
-                    findSavedStageValue(leadData.stageFieldValues, field);
+                final savedValue = findSavedStageValue(
+                  leadData.stageFieldValues,
+                  field,
+                );
                 DateTime? date;
                 if (savedValue != null && savedValue.toString().isNotEmpty) {
                   date = DateTime.tryParse(savedValue.toString())?.toLocal();
@@ -211,31 +229,37 @@ class CallLogCard extends StatelessWidget {
                   try {
                     date = DateTime.parse(leadData.followUpDate!).toLocal();
                   } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+                    // Old comments , before Nov 3 2026 Tuesday.
                     // print("Error parsing followUpDate: $e");
                   }
                 }
                 if (date != null) {
-                  dynamicDates[fieldId] =
-                      DateTime(date.year, date.month, date.day);
-                  dynamicTimes[fieldId] =
-                      TimeOfDay(hour: date.hour, minute: date.minute);
+                  dynamicDates[fieldId] = DateTime(
+                    date.year,
+                    date.month,
+                    date.day,
+                  );
+                  dynamicTimes[fieldId] = TimeOfDay(
+                    hour: date.hour,
+                    minute: date.minute,
+                  );
                 }
               } else if (fieldType == 'text') {
-                final savedValue =
-                    findSavedStageValue(leadData.stageFieldValues, field);
+                final savedValue = findSavedStageValue(
+                  leadData.stageFieldValues,
+                  field,
+                );
                 textControllers.putIfAbsent(
                   fieldId,
-                  () => TextEditingController(
-                    text: savedValue?.toString() ?? '',
-                  ),
+                  () =>
+                      TextEditingController(text: savedValue?.toString() ?? ''),
                 );
               }
             }
           }
         }
       } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // print("Error fetching stage fields: $e");
       } finally {
         isLoadingFields.value = false;
@@ -251,8 +275,9 @@ class CallLogCard extends StatelessWidget {
       try {
         final d = dynamicDates[targetKey];
         final t = dynamicTimes[targetKey];
-        final combinedIso =
-            (!isClear && d != null && t != null) ? combineDateAndTime(d, t) : null;
+        final combinedIso = (!isClear && d != null && t != null)
+            ? combineDateAndTime(d, t)
+            : null;
 
         final Map<String, dynamic> patchPayload = {};
         if (combinedIso != null) {
@@ -337,7 +362,7 @@ class CallLogCard extends StatelessWidget {
           await leadDetailsController.getAllLeadDetails(context, leadId!);
         }
       } catch (e) {
-// Old comments , before Nov 3 2026 Tuesday.
+        // Old comments , before Nov 3 2026 Tuesday.
         // print("Error saving stage fields: $e");
       }
     }
@@ -701,11 +726,14 @@ class CallLogCard extends StatelessWidget {
                                   )
                                 : null;
                             final currentStageName =
-                                selectedStageObj?.name ?? leadData?.leadStageId?.name;
-                            final targetKey =
-                                getBackendKeyForStageName(currentStageName);
-                            final targetLabel =
-                                getDisplayLabelForStageName(currentStageName);
+                                selectedStageObj?.name ??
+                                leadData?.leadStageId?.name;
+                            final targetKey = getBackendKeyForStageName(
+                              currentStageName,
+                            );
+                            final targetLabel = getDisplayLabelForStageName(
+                              currentStageName,
+                            );
                             final hasSubStatus =
                                 selectedStageObj?.hasSubStatus == true;
                             final subStatusLabel = subStatusLabelForStage(
@@ -949,7 +977,8 @@ class CallLogCard extends StatelessWidget {
                                   ],
                                 ],
 
-                                if (targetKey != null && targetLabel != null) ...[
+                                if (targetKey != null &&
+                                    targetLabel != null) ...[
                                   Padding(
                                     padding: const EdgeInsets.only(top: 20),
                                     child: StageDateTimePicker(
@@ -962,19 +991,29 @@ class CallLogCard extends StatelessWidget {
                                       onDateChanged: (newDate) async {
                                         dynamicDates[targetKey] = newDate;
                                         if (dynamicTimes[targetKey] != null) {
-                                          await saveTargetStatusDateTime(targetKey, targetLabel);
+                                          await saveTargetStatusDateTime(
+                                            targetKey,
+                                            targetLabel,
+                                          );
                                         }
                                       },
                                       onTimeChanged: (newTime) async {
                                         dynamicTimes[targetKey] = newTime;
                                         if (dynamicDates[targetKey] != null) {
-                                          await saveTargetStatusDateTime(targetKey, targetLabel);
+                                          await saveTargetStatusDateTime(
+                                            targetKey,
+                                            targetLabel,
+                                          );
                                         }
                                       },
                                       onClear: () async {
                                         dynamicDates.remove(targetKey);
                                         dynamicTimes.remove(targetKey);
-                                        await saveTargetStatusDateTime(targetKey, targetLabel, isClear: true);
+                                        await saveTargetStatusDateTime(
+                                          targetKey,
+                                          targetLabel,
+                                          isClear: true,
+                                        );
                                       },
                                     ),
                                   ),
@@ -1002,8 +1041,7 @@ class CallLogCard extends StatelessWidget {
                                       final timeValue = dynamicTimes[fieldId];
                                       final displayLabel =
                                           getStageFieldDisplayLabel(field);
-                                      final fieldKey =
-                                          getStageFieldKey(field);
+                                      final fieldKey = getStageFieldKey(field);
 
                                       final dateTimeWidget = Padding(
                                         padding: const EdgeInsets.only(top: 20),
@@ -1012,8 +1050,7 @@ class CallLogCard extends StatelessWidget {
                                           label: displayLabel,
                                           date: dateValue,
                                           time: timeValue,
-                                          isRequired:
-                                              field['required'] == true,
+                                          isRequired: field['required'] == true,
                                           isDark: isDark,
                                           onDateChanged: (newDate) async {
                                             dynamicDates[fieldId] = newDate;
@@ -1050,8 +1087,7 @@ class CallLogCard extends StatelessWidget {
                                             Get.snackbar(
                                               "Success",
                                               "$displayLabel cleared successfully",
-                                              snackPosition:
-                                                  SnackPosition.TOP,
+                                              snackPosition: SnackPosition.TOP,
                                               backgroundColor: Colors.green,
                                               colorText: Colors.white,
                                             );
@@ -1216,18 +1252,25 @@ class CallLogCard extends StatelessWidget {
                         ),
 
                         Obx(() {
-                          final leadData = leadDetailsController.allLeadDetailRes.value.data;
+                          final leadData =
+                              leadDetailsController.allLeadDetailRes.value.data;
                           final currentStageId = leadData?.leadStageId?.sId;
-                          final stages = homeController.allLeadStageRes.value.data ?? [];
-                          final selectedStageObj = stages
+                          final stages =
+                              homeController.allLeadStageRes.value.data ?? [];
+                          final selectedStageObj =
+                              stages
                                   .where((e) => e.sId == currentStageId)
                                   .isNotEmpty
                               ? stages.firstWhere(
                                   (e) => e.sId == currentStageId,
                                 )
                               : null;
-                          final currentStageName = selectedStageObj?.name ?? leadData?.leadStageId?.name;
-                          final targetKey = getBackendKeyForStageName(currentStageName);
+                          final currentStageName =
+                              selectedStageObj?.name ??
+                              leadData?.leadStageId?.name;
+                          final targetKey = getBackendKeyForStageName(
+                            currentStageName,
+                          );
 
                           if (targetKey != null ||
                               isLoadingFields.value ||
@@ -1428,7 +1471,7 @@ class CallLogCard extends StatelessWidget {
                           if (removedFiles.isEmpty && documents.isEmpty) {
                             return const SizedBox();
                           }
-// Old comments , before Nov 3 2026 Tuesday.
+                          // Old comments , before Nov 3 2026 Tuesday.
                           // print('removedfiles$removedFiles');
                           return Column(
                             children: [
@@ -1620,10 +1663,22 @@ class CallLogCard extends StatelessWidget {
                                             final filePath =
                                                 "${dir.path}/${item.originalName}";
 
-                                            // [AUTH-ISSUE][MEDIUM] Stray Dio Instance: Bypasses centralized `DioUtil.dio` client, timeouts, and auth policy.
-                                            await Dio().download(
+                                            await DioUtil.dio.download(
                                               item.documentUrl ?? '',
                                               filePath,
+                                              options: Options(
+                                                receiveTimeout: const Duration(
+                                                  seconds: 60,
+                                                ),
+                                                extra: const <String, dynamic>{
+                                                  AuthInterceptor
+                                                          .requiresAuthKey:
+                                                      false,
+                                                  CampaignInterceptor
+                                                          .includeCampaignKey:
+                                                      false,
+                                                },
+                                              ),
                                             );
 
                                             ScaffoldMessenger.of(
@@ -2143,15 +2198,17 @@ class CallLogCard extends StatelessWidget {
     BuildContext context,
     String detail, {
     bool isDark = false,
-  }) =>
-      _buildChangeDetailItem(context, detail, isDark);
+  }) => _buildChangeDetailItem(context, detail, isDark);
 
   static bool _isExcludedHistoryDetail(String detail) {
     final colonIndex = detail.indexOf(':');
-    final rawLabel =
-        colonIndex != -1 ? detail.substring(0, colonIndex) : detail;
-    final normalized =
-        rawLabel.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final rawLabel = colonIndex != -1
+        ? detail.substring(0, colonIndex)
+        : detail;
+    final normalized = rawLabel.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
 
     if (normalized == 'listid' ||
         normalized == 'customlist' ||
@@ -2182,16 +2239,21 @@ class CallLogCard extends StatelessWidget {
     bool isDark,
   ) {
     final colonIndex = detail.indexOf(':');
-    final label =
-        colonIndex != -1 ? detail.substring(0, colonIndex).trim() : '';
-    final rawValue =
-        colonIndex != -1 ? detail.substring(colonIndex + 1).trim() : detail.trim();
-    final normalizedLabel =
-        label.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final label = colonIndex != -1
+        ? detail.substring(0, colonIndex).trim()
+        : '';
+    final rawValue = colonIndex != -1
+        ? detail.substring(colonIndex + 1).trim()
+        : detail.trim();
+    final normalizedLabel = label.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
 
     final isRemark =
         normalizedLabel == 'remark' || normalizedLabel == 'remarks';
-    final isFollowUpDate = normalizedLabel == 'followupdate' ||
+    final isFollowUpDate =
+        normalizedLabel == 'followupdate' ||
         normalizedLabel == 'followup' ||
         normalizedLabel == 'nextfollowupdate' ||
         normalizedLabel == 'nextfollowup';
@@ -2219,8 +2281,9 @@ class CallLogCard extends StatelessWidget {
                 Icon(
                   Icons.edit_note_rounded,
                   size: 16,
-                  color:
-                      isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                  color: isDark
+                      ? const Color(0xFFFBBF24)
+                      : const Color(0xFFD97706),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -2256,8 +2319,9 @@ class CallLogCard extends StatelessWidget {
       if (rawValue.isNotEmpty) {
         final parsed = DateTime.tryParse(rawValue);
         if (parsed != null) {
-          displayDate =
-              DateFormat('dd MMM yyyy, hh:mm a').format(parsed.toLocal());
+          displayDate = DateFormat(
+            'dd MMM yyyy, hh:mm a',
+          ).format(parsed.toLocal());
         }
       }
 
@@ -2283,8 +2347,9 @@ class CallLogCard extends StatelessWidget {
                 Icon(
                   Icons.event_available_rounded,
                   size: 16,
-                  color:
-                      isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
+                  color: isDark
+                      ? const Color(0xFF4ADE80)
+                      : const Color(0xFF16A34A),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -2375,7 +2440,7 @@ class CallLogCard extends StatelessWidget {
   }
 
   void onWhatsApp(BuildContext context) {
-// Old comments , before Nov 3 2026 Tuesday.
+    // Old comments , before Nov 3 2026 Tuesday.
     // print("WhatsApp clicked");
     WhatsAppHelper.showWhatsAppTemplates(
       context: context,
@@ -2402,7 +2467,7 @@ class CallLogCard extends StatelessWidget {
   }
 
   void onSms(BuildContext context) {
-// Old comments , before Nov 3 2026 Tuesday.
+    // Old comments , before Nov 3 2026 Tuesday.
     // print("SMS clicked");
 
     _whatsappSmsController.currentPage = 1;
@@ -2525,22 +2590,25 @@ class CallLogCard extends StatelessWidget {
                             channel: "sms",
                           );
 
-// Old comments , before Nov 3 2026 Tuesday.
+                          // Old comments , before Nov 3 2026 Tuesday.
                           // print(
-                            // "========== TEMPLATE USAGE RESPONSE ==========",
+                          // "========== TEMPLATE USAGE RESPONSE ==========",
                           // );
-// Old comments , before Nov 3 2026 Tuesday.
+                          // Old comments , before Nov 3 2026 Tuesday.
                           // print(response);
-// Old comments , before Nov 3 2026 Tuesday.
+                          // Old comments , before Nov 3 2026 Tuesday.
                           // print(
-                            // "=============================================",
+                          // "=============================================",
                           // );
                           if (Get.isRegistered<AllocationController>()) {
-          await Get.find<AllocationController>().refreshData();
-        }
-        if (Get.isRegistered<AllMissFUpsController>()) {
-          await Get.find<AllMissFUpsController>().fetchData(isRefresh: true);
-        }
+                            await Get.find<AllocationController>()
+                                .refreshData();
+                          }
+                          if (Get.isRegistered<AllMissFUpsController>()) {
+                            await Get.find<AllMissFUpsController>().fetchData(
+                              isRefresh: true,
+                            );
+                          }
 
                           await _loadTimeline(leadId!);
 
@@ -2638,13 +2706,13 @@ class CallLogCard extends StatelessWidget {
   Future<void> openSMS(String phone, String message) async {
     final url = "sms:$phone?body=${Uri.encodeComponent(message)}";
 
-// Old comments , before Nov 3 2026 Tuesday.
+    // Old comments , before Nov 3 2026 Tuesday.
     // print('SmsURL : $url');
 
     if (await canLaunchUrl(Uri.parse(url))) {
       await launchUrl(Uri.parse(url));
     } else {
-// Old comments , before Nov 3 2026 Tuesday.
+      // Old comments , before Nov 3 2026 Tuesday.
       // print("Could not launch SMS");
     }
   }
@@ -2698,7 +2766,8 @@ class CallLogCard extends StatelessWidget {
 
     if (isFollowUpDate) {
       label = 'Follow up date';
-      dateRaw = followUp ??
+      dateRaw =
+          followUp ??
           (showFollowUpDate ? null : _extractStageDate('followUpDate'));
     } else if (clean == 'sitevisitplanned' || clean == 'sitevisitdate') {
       label = 'Site Visit Planned date';
@@ -2721,16 +2790,10 @@ class CallLogCard extends StatelessWidget {
         : DateFormat('dd/MM/yyyy  hh:mm a').format(parsed.toLocal());
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.red.shade50,
-        border: Border.all(
-          color: Colors.red.withOpacity(0.3),
-          width: 0.5,
-        ),
+        border: Border.all(color: Colors.red.withOpacity(0.3), width: 0.5),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
@@ -2750,8 +2813,8 @@ class CallLogCard extends StatelessWidget {
 
     final secondaryFields = stageFieldValues!.where((field) {
       if (field == null) return false;
-      final fName =
-          (field['fieldName'] ?? field['name'] ?? field['key'])?.toString();
+      final fName = (field['fieldName'] ?? field['name'] ?? field['key'])
+          ?.toString();
       final mappedKey = getBackendKeyForStageName(fName) ?? fName;
       if (mappedKey != null &&
           (mappedKey.toLowerCase() == 'followupdate' ||
@@ -2771,7 +2834,8 @@ class CallLogCard extends StatelessWidget {
       children: [
         const SizedBox(height: 8),
         ...secondaryFields.map((field) {
-          final isDateTime = field['fieldType'] == 'datetime' ||
+          final isDateTime =
+              field['fieldType'] == 'datetime' ||
               isTargetStageDateTimeField(field);
           final displayLabel = getStageFieldDisplayLabel(field);
           final rawVal = field['value']?.toString() ?? '';
@@ -2814,9 +2878,7 @@ class CallLogCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: "$displayLabel: ",
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           TextSpan(text: formattedVal),
                         ],
