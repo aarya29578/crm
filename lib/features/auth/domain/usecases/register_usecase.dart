@@ -6,24 +6,19 @@ class RegisterUseCase {
 
   const RegisterUseCase(this._repository);
 
-  /// Sanitizes user profile inputs (trimming [name], [email], and optional
-  /// [phone], while keeping [password] untouched) and delegates registration
-  /// to [AuthRepository].
+  /// Trims whitespace from [name], [tenantName], and [email] (never from
+  /// [password]) and delegates registration to [AuthRepository].
   Future<void> call({
     required String name,
+    required String tenantName,
     required String email,
     required String password,
-    String? phone,
   }) {
-    final String? trimmedPhone = phone?.trim();
-    final String? normalizedPhone =
-        (trimmedPhone != null && trimmedPhone.isNotEmpty) ? trimmedPhone : null;
-
     return _repository.register(
       name: name.trim(),
+      tenantName: tenantName.trim(),
       email: email.trim(),
       password: password,
-      phone: normalizedPhone,
     );
   }
 }

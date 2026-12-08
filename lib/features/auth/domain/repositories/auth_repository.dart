@@ -20,9 +20,9 @@ abstract interface class AuthRepository {
   /// Throws `ApiException` on validation, duplicate-email, or network failure.
   Future<void> register({
     required String name,
+    required String tenantName,
     required String email,
     required String password,
-    String? phone,
   });
 
   /// Ends the current session locally (and optionally notifies the backend
