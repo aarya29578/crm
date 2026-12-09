@@ -16,6 +16,10 @@ class AppConfig {
   static const Duration receiveTimeout = Duration(seconds: 20);
   static const Duration sendTimeout = Duration(seconds: 15);
 
+  // Controls visibility of mobile Sign-Up on LoginPage.
+  // Keep `true` while testing Sign-Up; flip to `false` before release.
+  static const bool enableMobileSignUp = true;
+
   // Safety check: blocks Release builds from ever using unencrypted http://.
   static void validateConfig() {
     if (kReleaseMode && !baseUrl.startsWith('https://')) {
