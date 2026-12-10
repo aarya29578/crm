@@ -7,12 +7,13 @@ import 'package:crm_flutter/core/config/app_config.dart';
 import 'package:crm_flutter/core/routes/app_routes.dart';
 import 'package:crm_flutter/features/auth/presentation/controllers/login_controller.dart';
 import 'package:crm_flutter/features/auth/presentation/validators/auth_validators.dart';
+import 'package:crm_flutter/features/auth/presentation/widgets/auth_footer_link.dart';
+import 'package:crm_flutter/features/auth/presentation/widgets/auth_header.dart';
 import 'package:crm_flutter/features/auth/presentation/widgets/auth_submit_button.dart';
 import 'package:crm_flutter/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:crm_flutter/widgets/poppups/poppups.dart';
 
-/// Clean Architecture Sign-In screen backed by [LoginController].
+/// Clean Architecture Sign-In screen backed by route-scoped [LoginController].
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -64,26 +65,19 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             child: FormBuilder(
               key: _formKey,
               child: AutofillGroup(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    const Text(
-                      'Sign In',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const AuthHeader(
+                      title: 'Welcome!',
+                      subtitle: 'Sign in to continue',
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Sign in to continue to your CRM account',
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
 
                     // Email Field
                     Obx(
@@ -91,7 +85,8 @@ class _LoginPageState extends State<LoginPage> {
                         name: 'email',
                         controller: _controller.emailController,
                         label: 'Email',
-                        prefixIcon: Icons.email_outlined,
+                        hint: 'Enter your email',
+                        prefixIcon: Icons.email,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         autofillHints: const <String>[
@@ -102,7 +97,7 @@ class _LoginPageState extends State<LoginPage> {
                         enabled: !_controller.isLoading.value,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
                     // Password Field
                     Obx(
@@ -110,12 +105,14 @@ class _LoginPageState extends State<LoginPage> {
                         name: 'password',
                         controller: _controller.passwordController,
                         label: 'Password',
-                        prefixIcon: Icons.lock_outline,
+                        hint: 'Enter your password',
+                        prefixIcon: Icons.lock,
                         obscureText: _controller.isPasswordHidden.value,
                         textInputAction: TextInputAction.done,
                         autofillHints: const <String>[AutofillHints.password],
                         validator: AuthValidators.validateLoginPassword,
                         enabled: !_controller.isLoading.value,
+                        onSubmitted: (_) => _handleLogin(),
                         suffixIcon: IconButton(
                           onPressed: _controller.togglePasswordVisibility,
                           icon: Icon(
@@ -126,7 +123,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // Submit Button
                     Obx(
@@ -137,25 +134,13 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
 
-                    // Feature-flagged Sign-Up link (hide by setting enableMobileSignUp = false)
+                    // Feature-flagged Sign-Up link (set enableMobileSignUp = false to hide)
                     if (AppConfig.enableMobileSignUp) ...<Widget>[
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          const Text("Don't have an account? "),
-                          TextButton(
-                            onPressed: _openSignUp,
-                            child: Text(
-                              'Sign Up',
-                              style: TextStyle(
-                                color: ColorConstants.MainPurpleBackground,
-                                fontWeight: FontWeight.bold,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 40),
+                      AuthFooterLink(
+                        promptText: "Don't have an account?",
+                        actionText: 'Sign Up',
+                        onTap: _openSignUp,
                       ),
                     ],
                   ],

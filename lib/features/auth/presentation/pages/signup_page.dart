@@ -4,11 +4,12 @@ import 'package:get/get.dart';
 
 import 'package:crm_flutter/features/auth/presentation/controllers/register_controller.dart';
 import 'package:crm_flutter/features/auth/presentation/validators/auth_validators.dart';
+import 'package:crm_flutter/features/auth/presentation/widgets/auth_footer_link.dart';
+import 'package:crm_flutter/features/auth/presentation/widgets/auth_header.dart';
 import 'package:crm_flutter/features/auth/presentation/widgets/auth_submit_button.dart';
 import 'package:crm_flutter/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:crm_flutter/styles/color_palette.dart';
 
-/// Clean Architecture Sign-Up screen backed by [RegisterController].
+/// Clean Architecture Sign-Up screen backed by route-scoped [RegisterController].
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
@@ -28,8 +29,6 @@ class _SignUpPageState extends State<SignUpPage> {
     if (!mounted) return;
 
     if (success) {
-      // Pop back to LoginPage with the trimmed email so LoginPage pre-fills it
-      // and displays the success popup cleanly.
       Get.back<String>(result: _controller.trimmedEmail);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -46,53 +45,47 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             child: FormBuilder(
               key: _formKey,
               child: AutofillGroup(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    const Text(
-                      'Create New Account',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const AuthHeader(
+                      title: 'Create New Account',
+                      subtitle: 'Get your free account now',
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Fill in your details to get started',
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
 
-                    // Full Name
+                    // Full Name Field
                     Obx(
                       () => AuthTextField(
                         name: 'name',
                         controller: _controller.nameController,
                         label: 'Full Name',
-                        prefixIcon: Icons.person_outline,
+                        hint: 'Enter Full Name',
+                        prefixIcon: Icons.person,
                         textInputAction: TextInputAction.next,
                         autofillHints: const <String>[AutofillHints.name],
                         validator: AuthValidators.validateName,
                         enabled: !_controller.isLoading.value,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // Company / Tenant Name
+                    // Company / Tenant Name Field
                     Obx(
                       () => AuthTextField(
                         name: 'tenantName',
                         controller: _controller.tenantNameController,
                         label: 'Company Name',
-                        prefixIcon: Icons.business_outlined,
+                        hint: 'Enter Company Name',
+                        prefixIcon: Icons.business,
                         textInputAction: TextInputAction.next,
                         autofillHints: const <String>[
                           AutofillHints.organizationName,
@@ -101,15 +94,16 @@ class _SignUpPageState extends State<SignUpPage> {
                         enabled: !_controller.isLoading.value,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // Email
+                    // Email Field
                     Obx(
                       () => AuthTextField(
                         name: 'email',
                         controller: _controller.emailController,
                         label: 'Email',
-                        prefixIcon: Icons.email_outlined,
+                        hint: 'Enter your email',
+                        prefixIcon: Icons.email,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         autofillHints: const <String>[AutofillHints.email],
@@ -117,15 +111,16 @@ class _SignUpPageState extends State<SignUpPage> {
                         enabled: !_controller.isLoading.value,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // Password (min 8 chars, no max)
+                    // Password Field (min 8 characters, no max)
                     Obx(
                       () => AuthTextField(
                         name: 'password',
                         controller: _controller.passwordController,
                         label: 'Password',
-                        prefixIcon: Icons.lock_outline,
+                        hint: 'Enter your password',
+                        prefixIcon: Icons.lock,
                         obscureText: _controller.isPasswordHidden.value,
                         textInputAction: TextInputAction.done,
                         autofillHints: const <String>[
@@ -133,6 +128,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         ],
                         validator: AuthValidators.validateSignUpPassword,
                         enabled: !_controller.isLoading.value,
+                        onSubmitted: (_) => _handleSignUp(),
                         suffixIcon: IconButton(
                           onPressed: _controller.togglePasswordVisibility,
                           icon: Icon(
@@ -143,7 +139,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // Submit Button
                     Obx(
@@ -153,25 +149,13 @@ class _SignUpPageState extends State<SignUpPage> {
                         onPressed: _handleSignUp,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 40),
 
                     // Back to Sign In
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const Text('Already have an account? '),
-                        TextButton(
-                          onPressed: () => Get.back<void>(),
-                          child: Text(
-                            'Sign In',
-                            style: TextStyle(
-                              color: ColorConstants.MainPurpleBackground,
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ],
+                    AuthFooterLink(
+                      promptText: 'Already have an account?',
+                      actionText: 'Sign In',
+                      onTap: () => Get.back<void>(),
                     ),
                   ],
                 ),
