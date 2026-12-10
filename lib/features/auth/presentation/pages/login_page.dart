@@ -3,6 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:get/get.dart';
 
+import 'package:permission_handler/permission_handler.dart';
+
+import 'package:crm_flutter/local_storage/up_coming_followups_controller.dart';
+import 'package:crm_flutter/notifications/notifications_controller.dart';
+
 import 'package:crm_flutter/core/config/app_config.dart';
 import 'package:crm_flutter/core/routes/app_routes.dart';
 import 'package:crm_flutter/features/auth/presentation/controllers/login_controller.dart';
@@ -25,6 +30,22 @@ class _LoginPageState extends State<LoginPage> {
   final GlobalKey<FormBuilderState> _formKey = GlobalKey<FormBuilderState>();
   final LoginController _controller = Get.find<LoginController>();
 
+  @override
+  void initState() {
+    super.initState();
+    final dynamic args = Get.arguments;
+    if (args is Map && args['sessionExpired'] == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your session has expired. Please sign in again.'),
+          ),
+        );
+      });
+    }
+  }
+
   Future<void> _handleLogin() async {
     final bool isValid = _formKey.currentState?.saveAndValidate() ?? false;
     if (!isValid) return;
@@ -34,6 +55,9 @@ class _LoginPageState extends State<LoginPage> {
 
     if (success) {
       TextInput.finishAutofillContext();
+      await _runPostLoginHooks();
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('User logged in successfully.')),
       );
@@ -47,6 +71,16 @@ class _LoginPageState extends State<LoginPage> {
         ),
       );
     }
+  }
+
+  Future<void> _runPostLoginHooks() async {
+    if (Get.isRegistered<FollowUpController>()) {
+      await Get.find<FollowUpController>().init();
+    }
+    if (Get.isRegistered<NotificationController>()) {
+      Get.find<NotificationController>().startNotificationPolling();
+    }
+    await <Permission>[Permission.phone, Permission.contacts].request();
   }
 
   Future<void> _openSignUp() async {

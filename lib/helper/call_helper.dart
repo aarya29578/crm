@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/common_widgets/popup_after_call_ui.dart';
 import 'package:crm_flutter/common_widgets/call_storage.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
 import 'package:crm_flutter/helper/bottom_sheet_helper.dart';
 import 'package:crm_flutter/helper/pending_outbound_call.dart';
 import 'package:crm_flutter/local_storage/local_storage.dart';
@@ -58,6 +59,9 @@ class CallHelper {
 
   @visibleForTesting
   static bool Function()? hasPhonePermissionTestOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? hasValidSessionTestOverride;
 
   @visibleForTesting
   static void Function(String message)? showMessageTestOverride;
@@ -122,6 +126,7 @@ class CallHelper {
     callLogQueryTestOverride = null;
     phoneStateStatusProviderTestOverride = null;
     hasPhonePermissionTestOverride = null;
+    hasValidSessionTestOverride = null;
     showMessageTestOverride = null;
     callResolveDelay = const Duration(seconds: 3);
     callSetupDuration = const Duration(seconds: 15);
@@ -141,6 +146,21 @@ class CallHelper {
 
   static Future<List<PendingOutboundCall>> getArchivedSessions() async {
     return _sessionStore.loadArchived();
+  }
+
+  // WHAT: Checks whether an authenticated, unexpired user session is active.
+  // WHY: Gates lifecycle reconciliation so background retries and post-call
+  //      forms never fire while logged out or before InitialBinding mounts.
+  // WHAT breaks: Calling Get.find<SessionManager>() without Get.isRegistered
+  //              could throw during early cold-boot frames or unit tests.
+  static Future<bool> _hasValidSession() async {
+    if (hasValidSessionTestOverride != null) {
+      return hasValidSessionTestOverride!();
+    }
+    if (!Get.isRegistered<SessionManager>()) {
+      return false;
+    }
+    return Get.find<SessionManager>().hasValidSession();
   }
 
   static void initialize() {
@@ -680,6 +700,16 @@ class CallHelper {
   }
 
   static Future<void> reconcilePendingSession() async {
+    // WHAT: Auth gate blocking pending-call reconciliation while logged out.
+    // WHY: `_CallLifecycleObserver` calls this on every AppLifecycleState.resumed
+    //      and post-frame at boot. Without this, returning to the app on LoginPage
+    //      could fire archived API retries or open post-call forms without a JWT.
+    // WHAT breaks: Removing this allows background CRM API calls while logged out.
+    if (!await _hasValidSession()) {
+      _log('reconcile_skipped_unauthenticated');
+      return;
+    }
+
     if (_reconcileInProgress) return;
     _reconcileInProgress = true;
     try {
@@ -1216,6 +1246,13 @@ class CallHelper {
       _isCallInProgress = false;
       _isIncomingCallActive = false;
       _lastIncomingCallEndedAt = null;
+      // WHAT: Clears in-memory outbound session tracking on logout / 401 expiry.
+      // WHY: Prevents a newly logged-in agent from inheriting the previous
+      //      agent's in-memory session or phone state flags.
+      _currentSession = null;
+      _lastPhoneStateStatus = null;
+      _activePostCallSessionId = null;
+      _endingSessionId = null;
       _log('phone_state_listener_disposed');
     } catch (e) {
       _log('dispose_failed', detail: e.runtimeType.toString());

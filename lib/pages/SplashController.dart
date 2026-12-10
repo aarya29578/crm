@@ -1,32 +1,30 @@
-import 'package:crm_flutter/local_storage/local_storage.dart';
-import 'package:crm_flutter/notifications/notifications_controller.dart';
-import 'package:crm_flutter/pages/Auth/LoginPage.dart';
-import 'package:crm_flutter/pages/bottom_navigation_bar/BottomNavigationBarPage.dart';
 import 'package:get/get.dart';
 
-class SplashController extends GetxController {
-  @override
-  void onInit() {
-    super.onInit();
+import 'package:crm_flutter/core/routes/app_routes.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
+import 'package:crm_flutter/notifications/notifications_controller.dart';
 
+class SplashController extends GetxController {
+  final SessionManager _sessionManager = Get.find<SessionManager>();
+
+  @override
+  void onReady() {
+    super.onReady();
     checkLogin();
   }
 
   Future<void> checkLogin() async {
-    // [AUTH-ISSUE][HIGH] Blind Presence-Only Auth Guard: Hardcoded 2s delay and only checks `token != null && token.isNotEmpty` with no JWT expiry (`exp`) or `/me` backend validation; an expired token enters `BottomNavigationBarPage` + starts polling before crashing into concurrent 401s.
-    await Future.delayed(const Duration(seconds: 2));
+    final bool hasValidSession = await _sessionManager.hasValidSession();
 
-    final token = LocalStorage.sharedPreferences?.getString("token");
-
-    if (token != null && token.isNotEmpty) {
+    if (hasValidSession) {
       if (Get.isRegistered<NotificationController>()) {
         Get.find<NotificationController>().startNotificationPolling();
-      } else {
       }
-
-      Get.offAll(() => BottomNavigationBarPage());
+      Get.offAllNamed<void>(AppRoutes.home);
     } else {
-      Get.offAll(() => const LoginPage());
+      // Silently wipe any expired/corrupted token without triggering redirect callback
+      await _sessionManager.clearSession(isExpired: false, notify: false);
+      Get.offAllNamed<void>(AppRoutes.login);
     }
   }
 }

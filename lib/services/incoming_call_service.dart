@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/common_widgets/call_storage.dart';
 import 'package:crm_flutter/common_widgets/popup_after_call_ui.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
 
 class IncomingCallService {
   static const MethodChannel _channel = MethodChannel(
@@ -19,10 +20,25 @@ class IncomingCallService {
   static String? _lastHandledPhone;
 
   static void _log(String event) {
-// Old comments , before Nov 3 2026 Tuesday.
+    // Old comments , before Nov 3 2026 Tuesday.
     // debugPrint(
-      // '[incoming-call] ${DateTime.now().toIso8601String()} event=$event',
+    // '[incoming-call] ${DateTime.now().toIso8601String()} event=$event',
     // );
+  }
+
+  // WHAT: Clears all static incoming-call tracking and staged call data.
+  // WHY: Called from InitialBinding._handleSessionCleared on logout / 401 expiry
+  //      so Agent B never inherits Agent A's deduplication state or pending call.
+  // WHAT breaks: Skipping this can cause the next logged-in user's incoming call
+  //              to be wrongly debounced or carry stale PendingCallData.
+  static void reset() {
+    isProcessingCall = false;
+    _lastHandledDeviceCallId = null;
+    _lastHandledTime = null;
+    _lastHandledPhone = null;
+    PendingCallData.data = null;
+    PendingCallData.outboundSessionId = null;
+    _log('state_reset_on_logout');
   }
 
   static void initialize() {
@@ -30,6 +46,18 @@ class IncomingCallService {
 
     _channel.setMethodCallHandler((call) async {
       _log('method_channel_event_${call.method}');
+
+      // WHAT: Defense-in-depth auth gate before handling any native call event.
+      // WHY: MethodChannel stays registered for the app lifetime; this blocks
+      //      unauthenticated `_dioApi.getAllLeads()` calls and CRM popups when
+      //      the user is logged out or their JWT has expired.
+      // WHAT breaks: Without this guard, an incoming phone call on LoginPage
+      //              fires 401 API requests and can open dialogs over LoginPage.
+      if (!Get.isRegistered<SessionManager>() ||
+          !await Get.find<SessionManager>().hasValidSession()) {
+        _log('ignored_unauthenticated_event_${call.method}');
+        return;
+      }
 
       if (call.method == 'incomingCallEnded') {
         try {

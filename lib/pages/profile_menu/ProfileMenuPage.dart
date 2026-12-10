@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:get/get.dart';
-import 'package:crm_flutter/pages/Auth/AuthController.dart';
+// Remove:
+// import 'package:crm_flutter/pages/Auth/AuthController.dart';
+
+// Add:
+import 'package:crm_flutter/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:flutter/services.dart';
 
 class ProfileMenuPage extends StatelessWidget {
@@ -267,7 +271,7 @@ class ProfileMenuPage extends StatelessWidget {
                               'Logout!',
                               'Are you sure want to logout?',
                               () async {
-                                await Get.find<AuthController>().logout();
+                                await Get.find<LogoutUseCase>().call();
                               },
                               Colors.red,
                             );
@@ -316,7 +320,6 @@ class ProfileMenuPage extends StatelessWidget {
                             ),
                           ),
                         ),
-                        
                       ),
                     ),
                   ],
