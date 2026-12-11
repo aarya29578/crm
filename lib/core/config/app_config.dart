@@ -18,7 +18,7 @@ class AppConfig {
 
   // Controls visibility of mobile Sign-Up on LoginPage.
   // Keep `true` while testing Sign-Up; flip to `false` before release.
-  static const bool enableMobileSignUp = true;
+  static const bool enableMobileSignUp = false;
 
   // Safety check: blocks Release builds from ever using unencrypted http://.
   static void validateConfig() {
