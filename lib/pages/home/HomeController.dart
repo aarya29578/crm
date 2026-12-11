@@ -11,6 +11,7 @@ import 'package:crm_flutter/pages/home/components/date_range_picker_dialog.dart'
 import 'package:crm_flutter/pages/home/components/status_filter_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 
 class HomeController extends GetxController {
   Rx<AllLeadStageResponse> allLeadStageRes = AllLeadStageResponse().obs;
@@ -180,8 +181,19 @@ class HomeController extends GetxController {
   Rx<DateTime?> selectedStartDate = Rx<DateTime?>(null);
   Rx<DateTime?> selectedEndDate = Rx<DateTime?>(null);
   RxList<String> selectedStatusIds = <String>[].obs;
-  // [AUTH-ISSUE][HIGH] Stale Cross-Account User ID: Evaluated once at controller instantiation; because `HomeController` is not deleted on logout, User B inherits User A's `userId` and `selectedCampaigns`.
-  final userId = LocalStorage.sharedPreferences!.getString('user_Id') ?? "User";
+
+  
+  // WHAT: Live computed getter reading the current user's ID from UserPrefsStorage.
+  // WHY: Fixes both the legacy `'user_Id'` vs `'user_id'` key mismatch and the
+  //      stale `final` field bug when switching accounts.
+  // WHAT breaks: Using a `final` field freezes Agent A's ID in RAM; reading
+  //              raw `'user_Id'` returns null ("User") after Clean Auth login.
+  String get userId {
+    if (Get.isRegistered<UserPrefsStorage>()) {
+      return Get.find<UserPrefsStorage>().userId ?? 'User';
+    }
+    return LocalStorage.sharedPreferences?.getString('user_id') ?? 'User';
+  }
 
   Future<void> getDashboardData({
     DateTime? startDate,

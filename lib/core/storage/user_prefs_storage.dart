@@ -30,6 +30,23 @@ class UserPrefsStorage {
   String? get userRole => _prefs.getString(_userRoleKey);
   String? get userTenant => _prefs.getString(_userTenantKey);
 
+  // --- Safe Display Getters (reusable across Profile, Drawer, Home) ---
+
+  String get displayName {
+    final String cleaned = (userName ?? '').trim();
+    return cleaned.isNotEmpty ? cleaned : 'User';
+  }
+
+  String get avatarInitial {
+    final String cleaned = (userName ?? '').trim();
+    return cleaned.isNotEmpty ? cleaned[0].toUpperCase() : 'U';
+  }
+
+  String get displayPhone {
+    final String cleaned = (userPhone ?? '').trim();
+    return cleaned.isNotEmpty ? cleaned : 'no number found';
+  }
+
   List<String> get userPermissions =>
       _prefs.getStringList(_userPermissionsKey) ?? const <String>[];
 

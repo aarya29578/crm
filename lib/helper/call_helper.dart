@@ -20,6 +20,7 @@ import 'package:phone_state/phone_state.dart';
 import 'package:call_log/call_log.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 
 class CallHelper {
   static StreamSubscription<PhoneState>? _subscription;
@@ -161,6 +162,17 @@ class CallHelper {
       return false;
     }
     return Get.find<SessionManager>().hasValidSession();
+  }
+
+  // WHAT: Reads the logged-in agent's phone number as a String from UserPrefsStorage.
+  // WHY: Replaces legacy `getInt('phone_number')`, which missed `'user_phone'`
+  //      and broke on leading zeros or country codes.
+  static String _currentUserPhone() {
+    if (Get.isRegistered<UserPrefsStorage>()) {
+      final String? phone = Get.find<UserPrefsStorage>().userPhone;
+      if (phone != null && phone.isNotEmpty) return phone;
+    }
+    return 'no number found';
   }
 
   static void initialize() {
@@ -426,8 +438,7 @@ class CallHelper {
         session: session,
         entry: entry,
         fromNumber:
-            LocalStorage.sharedPreferences?.getInt('phone_number') ??
-            'no number found',
+           _currentUserPhone()
       );
 
       final readySession = session.copyWith(

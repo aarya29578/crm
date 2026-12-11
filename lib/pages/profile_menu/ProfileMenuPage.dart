@@ -2,7 +2,6 @@ import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/pages/profile_menu/template_list_page.dart';
 import 'package:crm_flutter/widgets/show_call_alert_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:get/get.dart';
 // Remove:
@@ -11,6 +10,7 @@ import 'package:get/get.dart';
 // Add:
 import 'package:crm_flutter/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:flutter/services.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 
 class ProfileMenuPage extends StatelessWidget {
   ProfileMenuPage({super.key});
@@ -19,6 +19,22 @@ class ProfileMenuPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // WHAT: Reads user profile safely from UserPrefsStorage instead of raw prefs.
+    // WHY: Fixes the empty-string `""?[0]` RangeError crash and the `'phone_number'`
+    //      int vs `'user_phone'` String mismatch.
+    // WHAT breaks: Calling `getString('user_name')?[0]` crashes on `""`, and
+    //              `getInt('phone_number')` always misses `'user_phone'`.
+    final UserPrefsStorage? userPrefs = Get.isRegistered<UserPrefsStorage>()
+        ? Get.find<UserPrefsStorage>()
+        : null;
+    final String cleanedName = (userPrefs?.userName ?? '').trim();
+    final String displayName = cleanedName.isNotEmpty ? cleanedName : 'User';
+    final String avatarInitial =
+        cleanedName.isNotEmpty ? cleanedName[0].toUpperCase() : 'U';
+    final String cleanedPhone = (userPrefs?.userPhone ?? '').trim();
+    final String displayPhone =
+        cleanedPhone.isNotEmpty ? cleanedPhone : 'no number found';
+
     return Scaffold(
       backgroundColor: ColorConstants.MainPurpleBackground.withValues(
         alpha: 0.06,
@@ -70,12 +86,7 @@ class ProfileMenuPage extends StatelessWidget {
 
                       child: Center(
                         child: Text(
-                          // [AUTH-ISSUE][MEDIUM] Empty-String RangeError Crash: Crashes with `RangeError` if `user_name` is `""` (non-null empty string).
-                          (LocalStorage.sharedPreferences!.getString(
-                                    'user_name',
-                                  )?[0] ??
-                                  "U")
-                              .toUpperCase(),
+                          avatarInitial,
 
                           style: const TextStyle(
                             color: Color(0xFF2196F3),
@@ -95,10 +106,7 @@ class ProfileMenuPage extends StatelessWidget {
 
                         children: [
                           Text(
-                            LocalStorage.sharedPreferences!.getString(
-                                  'user_name',
-                                ) ??
-                                "User",
+                           displayName,
 
                             style: const TextStyle(
                               color: Color(0xFF2B2B2B),
@@ -120,11 +128,7 @@ class ProfileMenuPage extends StatelessWidget {
                               const SizedBox(width: 6),
 
                               Text(
-                                (LocalStorage.sharedPreferences!.getInt(
-                                          'phone_number',
-                                        ) ??
-                                        "no number found")
-                                    .toString(),
+                               displayPhone,
 
                                 style: const TextStyle(
                                   color: Color(0xFF949393),

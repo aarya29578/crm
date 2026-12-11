@@ -23,6 +23,7 @@ import 'package:crm_flutter/pages/Allocations/allocations_controller.dart';
 import 'package:crm_flutter/pages/SplashController.dart';
 import 'package:crm_flutter/pages/lead_details/LeadDetailsController.dart';
 import 'package:crm_flutter/services/incoming_call_service.dart';
+import 'package:crm_flutter/pages/home/HomeController.dart';
 
 /// App-wide dependency registration executed once when [GetMaterialApp] mounts.
 ///
@@ -68,9 +69,9 @@ class InitialBinding extends Bindings {
     // 4. Auth Data layer (registered under abstract interfaces)
     final AuthRemoteDataSource authRemoteDataSource =
         Get.put<AuthRemoteDataSource>(
-      AuthRemoteDataSourceImpl(dioClient.dio),
-      permanent: true,
-    );
+          AuthRemoteDataSourceImpl(dioClient.dio),
+          permanent: true,
+        );
     final AuthRepository authRepository = Get.put<AuthRepository>(
       AuthRepositoryImpl(
         remoteDataSource: authRemoteDataSource,
@@ -127,7 +128,14 @@ class InitialBinding extends Bindings {
     //      SnackBar (keeps UI out of InitialBinding; guard prevents 401 loops).
     // WHAT breaks: A duplicate redirect without arguments runs first and silently
     //              drops the `sessionExpired` flag on HTTP 401 expiry.
+    
     if (Get.currentRoute != AppRoutes.login) {
+      // WHAT: Deletes HomeController on logout / 401 expiry.
+      // WHY: Wipes Agent A's selectedCampaigns and dashboard cache so Agent B
+      //      starts with a fresh HomeController when MainPage/HomePage mounts.
+      if (Get.isRegistered<HomeController>()) {
+        Get.delete<HomeController>(force: true);
+      }
       Get.offAllNamed<void>(
         AppRoutes.login,
         arguments: isExpired ? <String, bool>{'sessionExpired': true} : null,
