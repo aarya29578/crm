@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -39,6 +40,9 @@ class IncomingCallService {
     PendingCallData.data = null;
     PendingCallData.outboundSessionId = null;
     _log('state_reset_on_logout');
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][CALL-GUARD] incoming_call_reset | clearedState=true');
+    }
   }
 
   static void initialize() {
@@ -56,6 +60,11 @@ class IncomingCallService {
       if (!Get.isRegistered<SessionManager>() ||
           !await Get.find<SessionManager>().hasValidSession()) {
         _log('ignored_unauthenticated_event_${call.method}');
+        if (kDebugMode) {
+          debugPrint(
+            '[AUTH-TRACE][CALL-GUARD] incoming_call_blocked | method=${call.method}, reason=unauthenticated',
+          );
+        }
         return;
       }
 

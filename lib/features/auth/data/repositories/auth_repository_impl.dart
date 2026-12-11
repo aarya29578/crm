@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:crm_flutter/core/error/api_exception.dart';
 import 'package:crm_flutter/core/error/dio_error_mapper.dart';
@@ -30,6 +31,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][AUTH-DATA] repo_login_start | email=$email');
+    }
     try {
       final LoginRequestModel request = LoginRequestModel(
         email: email,
@@ -59,18 +63,35 @@ class AuthRepositoryImpl implements AuthRepository {
         permissions: session.user.permissions,
       );
 
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][AUTH-DATA] repo_login_success | userId=${session.user.id}, hasToken=${session.token.isNotEmpty}, tokenLen=${session.token.length}',
+        );
+      }
       return session;
-    } on ApiException {
+    } on ApiException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_login_error | errorType=ApiException, apiType=${e.type}, statusCode=${e.statusCode}');
+      }
       rethrow;
     } on DioException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_login_error | errorType=DioException, dioType=${e.type}, statusCode=${e.response?.statusCode}');
+      }
       throw DioErrorMapper.fromDioException(e);
     } on FormatException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_login_error | errorType=FormatException');
+      }
       throw ApiException(
         message: e.message,
         type: ApiErrorType.unknown,
         originalError: e,
       );
     } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_login_error | errorType=${e.runtimeType}');
+      }
       throw DioErrorMapper.fromObject(e);
     }
   }
@@ -82,6 +103,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_start | email=$email, tenantName=$tenantName');
+    }
     try {
       final RegisterRequestModel request = RegisterRequestModel(
         name: name,
@@ -91,27 +115,51 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
       await _remoteDataSource.register(request);
-    } on ApiException {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_success | email=$email');
+      }
+    } on ApiException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_error | errorType=ApiException, apiType=${e.type}, statusCode=${e.statusCode}');
+      }
       rethrow;
     } on DioException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_error | errorType=DioException, dioType=${e.type}, statusCode=${e.response?.statusCode}');
+      }
       throw DioErrorMapper.fromDioException(e);
     } on FormatException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_error | errorType=FormatException');
+      }
       throw ApiException(
         message: e.message,
         type: ApiErrorType.unknown,
         originalError: e,
       );
     } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][AUTH-DATA] repo_register_error | errorType=${e.runtimeType}');
+      }
       throw DioErrorMapper.fromObject(e);
     }
   }
 
   @override
   Future<void> logout({bool callBackend = true}) async {
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][AUTH-DATA] repo_logout_start | callBackend=$callBackend');
+    }
     if (callBackend) {
       try {
         await _remoteDataSource.logout();
-      } catch (_) {
+        if (kDebugMode) {
+          debugPrint('[AUTH-TRACE][AUTH-DATA] repo_logout_backend_success | ok=true');
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[AUTH-TRACE][AUTH-DATA] repo_logout_backend_error | ignored=true, errorType=${e.runtimeType}');
+        }
         // Best-effort backend logout: always continue wiping local session
         // even if the device is offline or the server returns an error.
       }
@@ -121,5 +169,8 @@ class AuthRepositoryImpl implements AuthRepository {
       isExpired: !callBackend,
       notify: true,
     );
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][AUTH-DATA] repo_logout_complete | isExpired=${!callBackend}');
+    }
   }
 }

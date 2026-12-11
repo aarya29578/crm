@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:crm_flutter/core/session/jwt_helper.dart';
 import 'package:crm_flutter/core/storage/token_storage.dart';
 import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
@@ -53,14 +55,28 @@ class SessionManager {
   Future<bool> hasValidSession() async {
     final String? token = await _tokenStorage.getAccessToken();
     if (token == null) {
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][SESSION] hasValidSession | hasToken=false, isExpired=false, result=false');
+      }
       return false;
     }
 
-    if (JwtHelper.isExpired(token)) {
+    final bool expired = JwtHelper.isExpired(token);
+    if (expired) {
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][SESSION] hasValidSession | hasToken=true, tokenLen=${token.length}, isExpired=true, result=false',
+        );
+      }
       await clearSession(isExpired: true, notify: false);
       return false;
     }
 
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][SESSION] hasValidSession | hasToken=true, tokenLen=${token.length}, isExpired=false, result=true',
+      );
+    }
     return true;
   }
 
@@ -96,6 +112,11 @@ class SessionManager {
     }
 
     await Future.wait<void>(tasks);
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][SESSION] startSession_saved | userId=$userId, hasToken=${accessToken.trim().isNotEmpty}, tokenLen=${accessToken.trim().length}, hasRefreshToken=${refreshToken != null && refreshToken.trim().isNotEmpty}',
+      );
+    }
   }
 
   /// Unified teardown for both manual logout and 401 forced expiry.
@@ -108,9 +129,19 @@ class SessionManager {
   }) {
     final Future<void>? inFlight = _activeClearFuture;
     if (inFlight != null) {
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][SESSION] clearSession_deduplicated | isExpired=$isExpired, notify=$notify, reusingInFlight=true',
+        );
+      }
       return inFlight;
     }
 
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][SESSION] clearSession_start | isExpired=$isExpired, notify=$notify',
+      );
+    }
     final Future<void> task = _performClearSession(
       isExpired: isExpired,
       notify: notify,
@@ -131,7 +162,18 @@ class SessionManager {
 
       final SessionClearedCallback? callback = _onSessionCleared;
       if (notify && callback != null) {
+        if (kDebugMode) {
+          debugPrint(
+            '[AUTH-TRACE][SESSION] clearSession_callback | invoked=true, isExpired=$isExpired',
+          );
+        }
         await callback(isExpired: isExpired);
+      } else {
+        if (kDebugMode) {
+          debugPrint(
+            '[AUTH-TRACE][SESSION] clearSession_callback | invoked=false, notify=$notify, hasCallback=${callback != null}',
+          );
+        }
       }
     } finally {
       _activeClearFuture = null;

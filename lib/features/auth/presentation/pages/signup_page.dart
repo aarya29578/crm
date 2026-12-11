@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:get/get.dart';
@@ -23,12 +24,22 @@ class _SignUpPageState extends State<SignUpPage> {
 
   Future<void> _handleSignUp() async {
     final bool isValid = _formKey.currentState?.saveAndValidate() ?? false;
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][AUTH-UI] signup_submit_validate | isValid=$isValid, email=${_controller.trimmedEmail}',
+      );
+    }
     if (!isValid) return;
 
     final bool success = await _controller.submitRegister();
     if (!mounted) return;
 
     if (success) {
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][AUTH-UI] signup_success_return | action=Get.back, resultEmail=${_controller.trimmedEmail}',
+        );
+      }
       Get.back<String>(result: _controller.trimmedEmail);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

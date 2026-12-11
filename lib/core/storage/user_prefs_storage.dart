@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Type-safe wrapper around SharedPreferences for non-sensitive user profile data.
@@ -78,6 +79,11 @@ class UserPrefsStorage {
     } else {
       await _prefs.setStringList(_userPermissionsKey, permissions);
     }
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][PREFS] saveUserProfile | userId=$userId, name=$name, hasPhone=${phone != null && phone.trim().isNotEmpty}, campaign=${campaign ?? '<none>'}',
+      );
+    }
   }
 
   /// Updates only the active campaign (e.g., when switching campaigns on Home).
@@ -96,6 +102,9 @@ class UserPrefsStorage {
     await _prefs.remove(_userRoleKey);
     await _prefs.remove(_userTenantKey);
     await _prefs.remove(_userPermissionsKey);
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][PREFS] clearUserSessionData | wipedAllUserKeys=true');
+    }
   }
 
   /// Private helper: saves a trimmed non-empty string, or removes the key.

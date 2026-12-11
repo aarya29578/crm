@@ -11,6 +11,7 @@ import 'package:crm_flutter/pages/Allocations/allocations_controller.dart';
 import 'package:crm_flutter/pages/home/HomeController.dart';
 import 'package:crm_flutter/pages/lead_details/LeadDetailsController.dart';
 import 'package:crm_flutter/services/incoming_call_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
@@ -168,11 +169,17 @@ class CallHelper {
   // WHY: Replaces legacy `getInt('phone_number')`, which missed `'user_phone'`
   //      and broke on leading zeros or country codes.
   static String _currentUserPhone() {
+    String resolved = 'no number found';
     if (Get.isRegistered<UserPrefsStorage>()) {
       final String? phone = Get.find<UserPrefsStorage>().userPhone;
-      if (phone != null && phone.isNotEmpty) return phone;
+      if (phone != null && phone.isNotEmpty) {
+        resolved = phone;
+      }
     }
-    return 'no number found';
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][CALL-GUARD] call_helper_currentUserPhone | value=$resolved');
+    }
+    return resolved;
   }
 
   static void initialize() {
@@ -718,6 +725,9 @@ class CallHelper {
     // WHAT breaks: Removing this allows background CRM API calls while logged out.
     if (!await _hasValidSession()) {
       _log('reconcile_skipped_unauthenticated');
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][CALL-GUARD] reconcilePendingSession_skipped | reason=unauthenticated');
+      }
       return;
     }
 
@@ -1265,6 +1275,9 @@ class CallHelper {
       _activePostCallSessionId = null;
       _endingSessionId = null;
       _log('phone_state_listener_disposed');
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][CALL-GUARD] call_helper_dispose | disposed=true');
+      }
     } catch (e) {
       _log('dispose_failed', detail: e.runtimeType.toString());
     }

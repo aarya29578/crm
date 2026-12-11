@@ -1,6 +1,7 @@
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/pages/profile_menu/template_list_page.dart';
 import 'package:crm_flutter/widgets/show_call_alert_dialog.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:get/get.dart';
@@ -34,6 +35,11 @@ class ProfileMenuPage extends StatelessWidget {
     final String cleanedPhone = (userPrefs?.userPhone ?? '').trim();
     final String displayPhone =
         cleanedPhone.isNotEmpty ? cleanedPhone : 'no number found';
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][DOWNSTREAM] profile_menu_build | displayName=$displayName, avatarInitial=$avatarInitial, displayPhone=$displayPhone',
+      );
+    }
 
     return Scaffold(
       backgroundColor: ColorConstants.MainPurpleBackground.withValues(
@@ -275,6 +281,11 @@ class ProfileMenuPage extends StatelessWidget {
                               'Logout!',
                               'Are you sure want to logout?',
                               () async {
+                                if (kDebugMode) {
+                                  debugPrint(
+                                    '[AUTH-TRACE][DOWNSTREAM] profile_logout_confirmed | action=LogoutUseCase.call()',
+                                  );
+                                }
                                 await Get.find<LogoutUseCase>().call();
                               },
                               Colors.red,

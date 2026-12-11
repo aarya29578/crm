@@ -9,6 +9,7 @@ import 'package:crm_flutter/models/enums.dart';
 import 'package:crm_flutter/pages/Allocations/allocations_controller.dart';
 import 'package:crm_flutter/pages/home/components/date_range_picker_dialog.dart';
 import 'package:crm_flutter/pages/home/components/status_filter_dialog.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
@@ -202,6 +203,11 @@ class HomeController extends GetxController {
   }) async {
     try {
       dashboardLoading.value = PageState.loading;
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][DOWNSTREAM] home_getDashboardData | userId=$userId, selectedCampaignId=${selectedCampaignId ?? '<none>'}',
+        );
+      }
       final response = await DioApi().getDashboard(
         userId: userId,
         startDate: startDate,
