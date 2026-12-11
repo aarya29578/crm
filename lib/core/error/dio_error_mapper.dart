@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:crm_flutter/core/error/api_exception.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 /// Pure translator that converts raw [DioException] (and any unknown error)
 /// into our standardized [ApiException].
@@ -33,6 +34,16 @@ class DioErrorMapper {
 
   /// Translates a [DioException] into a clean, user-friendly [ApiException].
   static ApiException fromDioException(DioException error) {
+    final ApiException mapped = _mapDioException(error);
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][ERROR] dio_error_mapped | dioType=${error.type}, statusCode=${mapped.statusCode}, apiType=${mapped.type}, message=${mapped.message}',
+      );
+    }
+    return mapped;
+  }
+
+  static ApiException _mapDioException(DioException error) {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -133,6 +144,17 @@ class DioErrorMapper {
 
       default:
         if (statusCode != null && statusCode >= 500) {
+          final String? friendlyDuplicateMessage =
+              _mapDuplicateKeyMessage(serverMessage);
+          if (friendlyDuplicateMessage != null) {
+            return ApiException(
+              message: friendlyDuplicateMessage,
+              type: ApiErrorType.badRequest,
+              statusCode: statusCode,
+              originalError: error,
+            );
+          }
+
           return ApiException(
             message: serverMessage ?? 'Server error. Please try again later.',
             type: ApiErrorType.server,
@@ -172,4 +194,19 @@ class DioErrorMapper {
     }
     return null;
   }
+
+  /// Translates raw MongoDB `E11000` duplicate-key strings into safe UI copy
+  /// so database collection/index internals are never shown to end users.
+  static String? _mapDuplicateKeyMessage(String? message) {
+    if (message == null) return null;
+    final String lower = message.toLowerCase();
+    if (!lower.contains('e11000') && !lower.contains('duplicate key')) {
+      return null;
+    }
+    if (lower.contains('email')) {
+      return 'An account with this email already exists.';
+    }
+    return 'This record already exists.';
+  }
+  
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +37,9 @@ class InitialBinding extends Bindings {
 
   @override
   void dependencies() {
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][BINDING] dependencies_start | registering=core_and_auth');
+    }
     // 1. Storage layer
     final TokenStorage tokenStorage = Get.put<TokenStorage>(
       TokenStorage(),
@@ -60,10 +64,18 @@ class InitialBinding extends Bindings {
     final DioClient dioClient = Get.put<DioClient>(
       DioClient(
         sessionManager: sessionManager,
-        campaignProvider: () => userPrefsStorage.userCampaign,
+        // Prefer live campaign filter from HomeController when mounted;
+        // fall back to persisted default campaign ID before Home loads.
+        campaignProvider: () {
+          if (Get.isRegistered<HomeController>()) {
+            return Get.find<HomeController>().selectedCampaignId;
+          }
+          return userPrefsStorage.userCampaign;
+        },
       ),
       permanent: true,
     );
+    
     DioUtil.attachClient(dioClient);
 
     // 4. Auth Data layer (registered under abstract interfaces)
@@ -93,17 +105,28 @@ class InitialBinding extends Bindings {
     Get.put<NotificationService>(NotificationService());
     Get.put<NotificationController>(NotificationController(), permanent: true);
     Get.put<WhatsappSmsController>(WhatsappSmsController());
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][BINDING] dependencies_complete | dioUtilBridged=true');
+    }
   }
 
   /// Centralized cleanup invoked after [SessionManager.clearSession] wipes
   /// encrypted tokens and session preferences.
   Future<void> _handleSessionCleared({required bool isExpired}) async {
+    if (kDebugMode) {
+      debugPrint(
+        '[AUTH-TRACE][TEARDOWN] session_cleared_start | isExpired=$isExpired, currentRoute=${Get.currentRoute}',
+      );
+    }
     // Stop background notification polling & clear cached IDs
     if (Get.isRegistered<NotificationController>()) {
       final NotificationController notificationController =
           Get.find<NotificationController>();
       notificationController.stopNotificationPolling();
       notificationController.clearKnownNotificationIds();
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][TEARDOWN] notification_controller_stopped | clearedKnownIds=true');
+      }
     }
 
     // Cancel scheduled local notifications
@@ -112,6 +135,9 @@ class InitialBinding extends Bindings {
     // Stop follow-up background timer if mounted
     if (Get.isRegistered<FollowUpController>()) {
       await Get.find<FollowUpController>().stop();
+      if (kDebugMode) {
+        debugPrint('[AUTH-TRACE][TEARDOWN] followup_controller_stopped | stopped=true');
+      }
     }
 
     // WHAT: Tears down active outbound call listener/recording and resets
@@ -121,7 +147,13 @@ class InitialBinding extends Bindings {
     // WHAT breaks: Skipping this leaves PhoneState.stream active while logged out
     //              and leaks Agent A's call cache into Agent B's session.
     await CallHelper.dispose();
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][TEARDOWN] call_helper_disposed | disposed=true');
+    }
     IncomingCallService.reset();
+    if (kDebugMode) {
+      debugPrint('[AUTH-TRACE][TEARDOWN] incoming_call_service_reset | reset=true');
+    }
 
     // WHAT: Single guarded redirect to LoginPage passing a plain flag for 401s.
     // WHY: LoginPage reads `sessionExpired` in initState() and renders its own
@@ -135,11 +167,25 @@ class InitialBinding extends Bindings {
       //      starts with a fresh HomeController when MainPage/HomePage mounts.
       if (Get.isRegistered<HomeController>()) {
         Get.delete<HomeController>(force: true);
+        if (kDebugMode) {
+          debugPrint('[AUTH-TRACE][TEARDOWN] home_controller_deleted | force=true');
+        }
+      }
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][TEARDOWN] redirect_to_login | executed=true, sessionExpired=$isExpired',
+        );
       }
       Get.offAllNamed<void>(
         AppRoutes.login,
         arguments: isExpired ? <String, bool>{'sessionExpired': true} : null,
       );
+    } else {
+      if (kDebugMode) {
+        debugPrint(
+          '[AUTH-TRACE][TEARDOWN] redirect_to_login | executed=false, reason=already_on_login',
+        );
+      }
     }
   }
 }

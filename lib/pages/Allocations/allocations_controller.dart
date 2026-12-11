@@ -10,12 +10,20 @@ import 'package:crm_flutter/pages/home/components/status_filter_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
 
 class AllocationController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    getAllLeadStages();
+    _loadLeadStagesIfAuthenticated();
+  }
+
+  Future<void> _loadLeadStagesIfAuthenticated() async {
+    if (!Get.isRegistered<SessionManager>()) return;
+    final bool hasSession = await Get.find<SessionManager>().hasValidSession();
+    if (!hasSession) return;
+    await getAllLeadStages();
   }
 
   RxList<Data> leads = <Data>[].obs;
