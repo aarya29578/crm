@@ -12,6 +12,8 @@ import 'package:crm_flutter/api/response/location_response.dart';
 import 'package:crm_flutter/api/response/substatus_lead_stage_response.dart';
 import 'package:crm_flutter/pages/Allocations/components/searchable_sub_status_field.dart';
 import 'package:crm_flutter/common_widgets/stage_date_time_picker.dart';
+import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:flutter/material.dart';
 
@@ -69,6 +71,7 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
   bool _saving = false;
   String? _optionError;
   String? _saveError;
+  LeadFieldConfig _leadFieldConfig = LeadFieldConfig.fallbackDefaults();
 
   Data get _lead => widget.lead;
 
@@ -128,6 +131,15 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
     _loadOptions();
   }
 
+  Future<void> _loadLeadFields() async {
+    try {
+      final res = await DioApi().getLeadFields();
+      _leadFieldConfig = LeadFieldConfig.fromApiResponse(res);
+    } catch (_) {
+      _leadFieldConfig = LeadFieldConfig.fallbackDefaults();
+    }
+  }
+
   Future<void> _loadOptions() async {
     await Future.wait([
       _loadSources(),
@@ -135,6 +147,7 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
       _loadCampaigns(),
       _loadCountries(),
       _loadUsers(),
+      _loadLeadFields(),
     ]);
 
     if (_countryId != null) await _loadStates(_countryId!, update: false);
@@ -298,6 +311,7 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
     required String? value,
     required List<DropdownMenuItem<String>> items,
     required ValueChanged<String?> onChanged,
+    FormFieldValidator<String>? validator,
   }) {
     final knownValue = items.any((item) => item.value == value);
     final resolvedItems = [...items];
@@ -314,6 +328,7 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
       initialValue: value,
       isExpanded: true,
       decoration: _decoration(label),
+      validator: validator,
       items: resolvedItems,
       onChanged: onChanged,
     );
@@ -335,21 +350,6 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
           ),
         )
         .toList();
-  }
-
-  String? _validateOptionalInt(String? value, String label) {
-    if (value == null || value.trim().isEmpty) return null;
-    return int.tryParse(value.trim()) == null
-        ? '$label must be a number'
-        : null;
-  }
-
-  String? _validateEmail(String? value) {
-    final email = value?.trim() ?? '';
-    if (email.isEmpty) return null;
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
-        ? null
-        : 'Enter a valid email address';
   }
 
   Future<void> _selectFollowUpDate() async {
@@ -745,10 +745,19 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
   );
 
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
-    if (_dynamicFieldsKey.currentState != null &&
-        !_dynamicFieldsKey.currentState!.validate()) {
+    if (_saving) return;
+    final bool isFormValid = _formKey.currentState!.validate();
+    final bool areDynamicFieldsValid =
+        _dynamicFieldsKey.currentState == null ||
+        _dynamicFieldsKey.currentState!.validate();
+    if (!isFormValid || !areDynamicFieldsValid) {
+      setState(() {
+        _saveError = 'Please fill all required fields.';
+      });
       return;
+    }
+    if (_saveError != null) {
+      setState(() => _saveError = null);
     }
 
     final currentStageName = _currentStageName;
@@ -843,32 +852,86 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                           style: TextStyle(color: Colors.orange.shade800),
                         ),
                       ),
-                    _textField('First Name', _firstName),
-                    const SizedBox(height: 12),
-                    _textField('Middle Name', _middleName),
-                    const SizedBox(height: 12),
-                    _textField('Last Name', _lastName),
+                    _textField(
+                      _leadFieldConfig.labelFor('first', 'First Name'),
+                      _firstName,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'first',
+                        fallbackLabel: 'First Name',
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _textField(
-                      'Phone Number',
+                      _leadFieldConfig.labelFor('middle', 'Middle Name'),
+                      _middleName,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'middle',
+                        fallbackLabel: 'Middle Name',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _textField(
+                      _leadFieldConfig.labelFor('last', 'Last Name'),
+                      _lastName,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'last',
+                        fallbackLabel: 'Last Name',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _textField(
+                      _leadFieldConfig.labelFor('phone', 'Phone Number'),
                       _phone,
                       keyboardType: TextInputType.phone,
-                      validator: (value) =>
-                          _validateOptionalInt(value, 'Phone number'),
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'phone',
+                        fallbackLabel: 'Phone Number',
+                        formatValidator: LeadFieldValidator.phoneFormat,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _textField(
-                      'Email',
+                      _leadFieldConfig.labelFor('email', 'Email'),
                       _email,
                       keyboardType: TextInputType.emailAddress,
-                      validator: _validateEmail,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'email',
+                        fallbackLabel: 'Email',
+                        formatValidator: LeadFieldValidator.emailFormat,
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    _textField('Address', _address, maxLines: 2),
+                    _textField(
+                      _leadFieldConfig.labelFor('address', 'Address'),
+                      _address,
+                      maxLines: 2,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'address',
+                        fallbackLabel: 'Address',
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'Country',
+                      label: _leadFieldConfig.labelFor('country', 'Country'),
                       value: _countryId,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'country',
+                        fallbackLabel: 'Country',
+                      ),
                       items: _optionItems(
                         _countries.map((item) => (item.sId, item.name)),
                       ),
@@ -885,8 +948,14 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'State',
+                      label: _leadFieldConfig.labelFor('state', 'State'),
                       value: _stateId,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'state',
+                        fallbackLabel: 'State',
+                      ),
                       items: _optionItems(
                         _states.map((item) => (item.sId, item.name)),
                       ),
@@ -901,8 +970,14 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'City',
+                      label: _leadFieldConfig.labelFor('city', 'City'),
                       value: _cityId,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'city',
+                        fallbackLabel: 'City',
+                      ),
                       items: _optionItems(
                         _cities.map((item) => (item.sId, item.name)),
                       ),
@@ -910,11 +985,17 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _textField(
-                      'Pincode',
+                      _leadFieldConfig.labelFor('pincode', 'Pincode'),
                       _pincode,
                       keyboardType: TextInputType.number,
-                      validator: (value) =>
-                          _validateOptionalInt(value, 'Pincode'),
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'pincode',
+                        fallbackLabel: 'Pincode',
+                        formatValidator: (v) =>
+                            LeadFieldValidator.integerFormat(v, 'Pincode'),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
@@ -927,8 +1008,19 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'Lead Stage',
+                      label: _leadFieldConfig.labelFor(
+                        'lead_stage_id',
+                        'Lead Stage',
+                        alwaysRequired: true,
+                      ),
                       value: _stageId,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'lead_stage_id',
+                        fallbackLabel: 'Lead Stage',
+                        alwaysRequired: true,
+                      ),
                       items: _optionItems(
                         _stages.map((item) => (item.sId, item.name)),
                       ),
@@ -952,8 +1044,14 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'Priority',
+                      label: _leadFieldConfig.labelFor('priority', 'Priority'),
                       value: _priority,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'priority',
+                        fallbackLabel: 'Priority',
+                      ),
                       items: _optionItems(
                         _priorityOptions.map((value) => (value, value)),
                       ),
@@ -976,26 +1074,59 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'Campaign',
+                      label: _leadFieldConfig.labelFor(
+                        'campaign',
+                        'Campaign',
+                        alwaysRequired: true,
+                      ),
                       value: _campaignId,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'campaign',
+                        fallbackLabel: 'Campaign',
+                        alwaysRequired: true,
+                      ),
                       items: _optionItems(
                         _campaigns.map((item) => (item.sId, item.name)),
                       ),
                       onChanged: (value) => setState(() => _campaignId = value),
                     ),
                     const SizedBox(height: 12),
-                    _textField('Company Name', _company),
+                    _textField(
+                      _leadFieldConfig.labelFor('company_name', 'Company Name'),
+                      _company,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'company_name',
+                        fallbackLabel: 'Company Name',
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _textField(
-                      'Age',
+                      _leadFieldConfig.labelFor('age', 'Age'),
                       _age,
                       keyboardType: TextInputType.number,
-                      validator: (value) => _validateOptionalInt(value, 'Age'),
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'age',
+                        fallbackLabel: 'Age',
+                        formatValidator: (v) =>
+                            LeadFieldValidator.integerFormat(v, 'Age'),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _dropdown(
-                      label: 'Gender',
+                      label: _leadFieldConfig.labelFor('gender', 'Gender'),
                       value: _gender,
+                      validator: (value) => LeadFieldValidator.validateDropdown(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'gender',
+                        fallbackLabel: 'Gender',
+                      ),
                       items: _optionItems(
                         _genderOptions.map((value) => (value, value)),
                       ),
@@ -1003,7 +1134,17 @@ class _EditAllocationLeadDialogState extends State<EditAllocationLeadDialog> {
                     ),
                     _buildStatusDateTimePicker(),
                     const SizedBox(height: 12),
-                    _textField('Remarks', _remarks, maxLines: 3),
+                    _textField(
+                      _leadFieldConfig.labelFor('remarks', 'Remarks'),
+                      _remarks,
+                      maxLines: 3,
+                      validator: (value) => LeadFieldValidator.validateText(
+                        value: value,
+                        config: _leadFieldConfig,
+                        fieldKey: 'remarks',
+                        fallbackLabel: 'Remarks',
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     CampaignDynamicFieldsWidget(
                       key: _dynamicFieldsKey,

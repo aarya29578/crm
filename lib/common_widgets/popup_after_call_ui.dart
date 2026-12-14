@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/common_widgets/call_storage.dart';
 import 'package:crm_flutter/common_widgets/stage_date_time_picker.dart';
+import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/helper/call_helper.dart';
 import 'package:crm_flutter/local_storage/up_coming_followups_controller.dart';
 import 'package:crm_flutter/models/enums.dart';
@@ -32,6 +34,7 @@ class PopupAfterCallUi extends StatefulWidget {
 }
 
 class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController notesController = TextEditingController();
   final HomeController homeController = Get.find<HomeController>();
   final AllocationController allocationController =
@@ -590,7 +593,8 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Container(
+            child: Form(
+              key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -733,16 +737,25 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
       // debugPrint('Current-stage options: ${filteredStages.length}');
 // Old comments , before Nov 3 2026 Tuesday.
 // debugPrint('selectedStageId: $selectedStageId');
+                    final effectiveStageId =
+                        filteredStages.any((s) => s.sId == selectedStageId)
+                        ? selectedStageId
+                        : null;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DropdownButtonFormField<String>(
-                          initialValue:
-                              filteredStages.any((s) => s.sId == selectedStageId)
-                              ? selectedStageId
-                              : null,
+                          key: ValueKey(
+                            'current-stage-$effectiveStageId-${filteredStages.length}',
+                          ),
+                          initialValue: effectiveStageId,
                           decoration: InputDecoration(
-                            labelText: "Current Stage",
+                            labelText: LeadFieldConfig.fallbackDefaults()
+                                .labelFor(
+                                  'lead_stage_id',
+                                  'Current Stage',
+                                  alwaysRequired: true,
+                                ),
                             prefixIcon: const Icon(
                               Icons.layers_outlined,
                               color: Colors.blue,
@@ -764,6 +777,14 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                             filled: true,
                             fillColor: Colors.grey.shade50,
                           ),
+                          validator: (value) =>
+                              LeadFieldValidator.validateDropdown(
+                                value: value,
+                                config: LeadFieldConfig.fallbackDefaults(),
+                                fieldKey: 'lead_stage_id',
+                                fallbackLabel: 'Current Stage',
+                                alwaysRequired: true,
+                              ),
                           items: filteredStages.map((stage) {
                             return DropdownMenuItem<String>(
                               value: stage.sId,
@@ -827,6 +848,9 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                               return Padding(
                                 padding: const EdgeInsets.only(top: 20),
                                 child: DropdownButtonFormField<String>(
+                                  key: ValueKey(
+                                    'sub-status-$selectedSubStatusId-${subStatuses.length}',
+                                  ),
                                   initialValue:
                                       subStatuses.any(
                                         (sub) => sub.id == selectedSubStatusId,
@@ -834,7 +858,7 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                                       ? selectedSubStatusId
                                       : null,
                                   decoration: InputDecoration(
-                                    labelText: subStatusLabel,
+                                    labelText: '$subStatusLabel *',
                                     prefixIcon: const Icon(
                                       Icons.subdirectory_arrow_right_rounded,
                                       color: Colors.blue,
@@ -856,6 +880,12 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                                       ),
                                     ),
                                   ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Please select $subStatusLabel';
+                                    }
+                                    return null;
+                                  },
                                   items: subStatuses.map((sub) {
                                     return DropdownMenuItem<String>(
                                       value: sub.id,
@@ -996,6 +1026,10 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                       onPressed: isSubmitting
                           ? null // button disabled while a request is already in flight
                           : () async {
+                              if (!_formKey.currentState!.validate()) {
+                                return;
+                              }
+
                               final callData = PendingCallData.data;
       
                               if (callData == null) {
@@ -1004,7 +1038,21 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                                 return;
                               }
       
-                              if (selectedStageId == null) {
+                              final currentFilteredStages = stages
+                                  .where(
+                                    (stage) =>
+                                        stage.name?.toLowerCase() != 'new',
+                                  )
+                                  .toList();
+                              final effectiveStageId =
+                                  currentFilteredStages.any(
+                                    (s) => s.sId == selectedStageId,
+                                  )
+                                  ? selectedStageId
+                                  : null;
+
+                              if (effectiveStageId == null ||
+                                  effectiveStageId.trim().isEmpty) {
                                 Get.snackbar(
                                   "Error",
                                   "Please select Call Status",
@@ -1015,7 +1063,9 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                                 return;
                               }
       
-                              if (hasSubStatus && selectedSubStatusId == null) {
+                              if (hasSubStatus &&
+                                  (selectedSubStatusId == null ||
+                                      selectedSubStatusId!.trim().isEmpty)) {
                                 Get.snackbar(
                                   "Error",
                                   "Please select $subStatusLabel",
@@ -1039,7 +1089,7 @@ class _PopupAfterCallUiState extends State<PopupAfterCallUi> {
                                 return;
                               }
       
-                              callData["lead_stage_id"] = selectedStageId;
+                              callData["lead_stage_id"] = effectiveStageId;
                               callData["remarks"] = notesController.text;
                               callData["sub_status_id"] = hasSubStatus
                                   ? selectedSubStatusId

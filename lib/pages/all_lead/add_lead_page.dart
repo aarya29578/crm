@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 
 import 'add_lead_controller.dart';
@@ -54,104 +55,188 @@ class AddLeadPage extends StatelessWidget {
     );
   }
 
+  Widget _dynamicTextField(
+    String fieldKey,
+    String fallbackLabel,
+    TextEditingController ctrl, {
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+    bool alwaysRequired = false,
+    String? Function(String trimmed)? formatValidator,
+  }) {
+    return Obx(() {
+      final config = controller.leadFieldConfig.value;
+      return _textField(
+        config.labelFor(
+          fieldKey,
+          fallbackLabel,
+          alwaysRequired: alwaysRequired,
+        ),
+        ctrl,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        validator: (value) => LeadFieldValidator.validateText(
+          value: value,
+          config: config,
+          fieldKey: fieldKey,
+          fallbackLabel: fallbackLabel,
+          alwaysRequired: alwaysRequired,
+          formatValidator: formatValidator,
+        ),
+      );
+    });
+  }
+
   Widget _attachmentSection() {
     return Obx(() {
       final files = controller.selectedFiles;
+      final config = controller.leadFieldConfig.value;
+      final headerLabel = config.labelFor('documents', 'Attachments');
 
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
+      return FormField<int>(
+        key: ValueKey('attachments-field-${files.length}-${config.isRequired('documents')}'),
+        initialValue: files.length,
+        validator: (_) {
+          if (config.isRequired('documents') && controller.selectedFiles.isEmpty) {
+            final cleanLabel = config.rawLabelFor('documents', 'Attachments');
+            return '$cleanLabel is required';
+          }
+          return null;
+        },
+        builder: (formState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
 
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            const Text(
-              "Attachments",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Add File Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-
-              child: OutlinedButton.icon(
-                onPressed: controller.pickDocuments,
-
-                icon: const Icon(Icons.attach_file),
-
-                label: const Text("Add Attachment"),
-
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: ColorConstants.MainPurpleBackground),
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: formState.hasError
+                        ? Colors.red.shade700
+                        : Colors.grey.shade300,
                   ),
                 ),
-              ),
-            ),
 
-            // Selected Files
-            if (files.isNotEmpty) ...[
-              const SizedBox(height: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
-              const Text(
-                "Selected Files",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-
-              const SizedBox(height: 8),
-
-              ...List.generate(files.length, (index) {
-                final file = files[index];
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-
-                  child: Row(
-                    children: [
-                      const Icon(Icons.insert_drive_file, size: 22),
-
-                      const SizedBox(width: 10),
-
-                      Expanded(
-                        child: Text(file.name, overflow: TextOverflow.ellipsis),
+                  children: [
+                    Text(
+                      headerLabel,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
 
-                      IconButton(
-                        onPressed: () {
-                          controller.removeFile(index);
+                    const SizedBox(height: 12),
+
+                    // Add File Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await controller.pickDocuments();
+                          formState.didChange(controller.selectedFiles.length);
                         },
 
-                        icon: const Icon(Icons.close, color: Colors.red),
+                        icon: const Icon(Icons.attach_file),
+
+                        label: const Text("Add Attachment"),
+
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: ColorConstants.MainPurpleBackground,
+                          ),
+
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
+                    ),
+
+                    // Selected Files
+                    if (files.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+
+                      const Text(
+                        "Selected Files",
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      ...List.generate(files.length, (index) {
+                        final file = files[index];
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+
+                          child: Row(
+                            children: [
+                              const Icon(Icons.insert_drive_file, size: 22),
+
+                              const SizedBox(width: 10),
+
+                              Expanded(
+                                child: Text(
+                                  file.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+
+                              IconButton(
+                                onPressed: () {
+                                  controller.removeFile(index);
+                                  formState.didChange(
+                                    controller.selectedFiles.length,
+                                  );
+                                },
+
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.red,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                     ],
+                  ],
+                ),
+              ),
+              if (formState.hasError)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 12),
+                  child: Text(
+                    formState.errorText!,
+                    style: TextStyle(
+                      color: Colors.red.shade700,
+                      fontSize: 12,
+                    ),
                   ),
-                );
-              }),
+                ),
             ],
-          ],
-        ),
+          );
+        },
       );
     });
   }
@@ -206,14 +291,28 @@ class AddLeadPage extends StatelessWidget {
 
                 children: [
                   field(
-                    _textField("First Name", controller.firstNameController),
+                    _dynamicTextField(
+                      'first',
+                      'First Name',
+                      controller.firstNameController,
+                    ),
                   ),
 
                   field(
-                    _textField("Middle Name", controller.middleNameController),
+                    _dynamicTextField(
+                      'middle',
+                      'Middle Name',
+                      controller.middleNameController,
+                    ),
                   ),
 
-                  field(_textField("Last Name", controller.lastNameController)),
+                  field(
+                    _dynamicTextField(
+                      'last',
+                      'Last Name',
+                      controller.lastNameController,
+                    ),
+                  ),
 
                   // SOURCE *
                   field(
@@ -283,21 +382,29 @@ class AddLeadPage extends StatelessWidget {
 
                   //  CAMPAIGN *
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.campaign.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("Campaign *"),
+                        decoration: _inputDecoration(
+                          config.labelFor(
+                            'campaign',
+                            'Campaign',
+                            alwaysRequired: true,
+                          ),
+                        ),
 
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Campaign is required";
-                          }
-
-                          return null;
-                        },
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'campaign',
+                              fallbackLabel: 'Campaign',
+                              alwaysRequired: true,
+                            ),
 
                         items: controller.campaignList.map((campaign) {
                           return DropdownMenuItem<String>(
@@ -310,19 +417,30 @@ class AddLeadPage extends StatelessWidget {
                         onChanged: (value) {
                           controller.campaign.value = value;
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   // RATING
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.rating.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("Rating"),
+                        decoration: _inputDecoration(
+                          config.labelFor('priority', 'Rating'),
+                        ),
+
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'priority',
+                              fallbackLabel: 'Rating',
+                            ),
 
                         items: controller.ratingList.map((item) {
                           return DropdownMenuItem<String>(
@@ -334,140 +452,179 @@ class AddLeadPage extends StatelessWidget {
                         onChanged: (value) {
                           controller.rating.value = value;
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   // AGE
                   field(
-                    _textField(
-                      "Age",
+                    _dynamicTextField(
+                      'age',
+                      'Age',
                       controller.ageController,
                       keyboardType: TextInputType.number,
+                      formatValidator: (v) =>
+                          LeadFieldValidator.integerFormat(v, 'Age'),
                     ),
                   ),
 
-              // GENDER
+                  // GENDER
                   field(
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-                          const Text(
-                            "Gender",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-
-                          const SizedBox(height: 8),
-
-                          Obx(
-                            () => Wrap(
-                              spacing: 12,
-
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      final genderValue = controller.gender.value;
+                      return FormField<String>(
+                        key: ValueKey(
+                          'gender-field-$genderValue-${config.isRequired('gender')}',
+                        ),
+                        initialValue: genderValue,
+                        validator: (_) {
+                          if (config.isRequired('gender') &&
+                              controller.gender.value.trim().isEmpty) {
+                            final cleanLabel = config.rawLabelFor(
+                              'gender',
+                              'Gender',
+                            );
+                            return 'Please select $cleanLabel';
+                          }
+                          return null;
+                        },
+                        builder: (formState) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-
+                                Text(
+                                  config.labelFor('gender', 'Gender'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 12,
                                   children: [
-                                    Radio<String>(
-                                      value: "Male",
-
-                                      groupValue: controller.gender.value,
-
-                                      onChanged: (v) {
-                                        if (v != null) {
-                                          controller.gender.value = v;
-                                        }
-                                      },
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Radio<String>(
+                                          value: "Male",
+                                          groupValue: controller.gender.value,
+                                          onChanged: (v) {
+                                            if (v != null) {
+                                              controller.gender.value = v;
+                                              formState.didChange(v);
+                                            }
+                                          },
+                                        ),
+                                        const Text("Male"),
+                                      ],
                                     ),
-
-                                    const Text("Male"),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Radio<String>(
+                                          value: "Female",
+                                          groupValue: controller.gender.value,
+                                          onChanged: (v) {
+                                            if (v != null) {
+                                              controller.gender.value = v;
+                                              formState.didChange(v);
+                                            }
+                                          },
+                                        ),
+                                        const Text("Female"),
+                                      ],
+                                    ),
                                   ],
                                 ),
-
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-
-                                  children: [
-                                    Radio<String>(
-                                      value: "Female",
-
-                                      groupValue: controller.gender.value,
-
-                                      onChanged: (v) {
-                                        if (v != null) {
-                                          controller.gender.value = v;
-                                        }
-                                      },
+                                if (formState.hasError)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 4,
+                                      left: 4,
                                     ),
-
-                                    const Text("Female"),
-                                  ],
-                                ),
+                                    child: Text(
+                                      formState.errorText!,
+                                      style: TextStyle(
+                                        color: Colors.red.shade700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
+                          );
+                        },
+                      );
+                    }),
                   ),
 
                   field(
-                    _textField(
-                      "Phone Number",
+                    _dynamicTextField(
+                      'phone',
+                      'Phone Number',
                       controller.phoneController,
-
                       keyboardType: TextInputType.phone,
-
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return "Phone Number is required";
-                        }
-
-                        if (value.trim().length != 10) {
-                          return "Enter a valid phone number";
-                        }
-
-                        return null;
-                      },
+                      formatValidator: LeadFieldValidator.phoneFormat,
                     ),
                   ),
 
                   field(
-                    _textField(
-                      "Email",
+                    _dynamicTextField(
+                      'email',
+                      'Email',
                       controller.emailController,
                       keyboardType: TextInputType.emailAddress,
+                      formatValidator: LeadFieldValidator.emailFormat,
                     ),
                   ),
 
                   field(
-                    _textField("Company Name", controller.companyController),
+                    _dynamicTextField(
+                      'company_name',
+                      'Company Name',
+                      controller.companyController,
+                    ),
                   ),
 
                   field(
-                    _textField("Designation", controller.designationController),
+                    _dynamicTextField(
+                      'designation',
+                      'Designation',
+                      controller.designationController,
+                    ),
                   ),
 
                   full(
-                    _textField(
-                      "Address",
+                    _dynamicTextField(
+                      'address',
+                      'Address',
                       controller.addressController,
                       maxLines: 3,
                     ),
                   ),
 
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.country.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("Country"),
+                        decoration: _inputDecoration(
+                          config.labelFor('country', 'Country'),
+                        ),
+
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'country',
+                              fallbackLabel: 'Country',
+                            ),
 
                         items: controller.countryList.map((country) {
                           return DropdownMenuItem<String>(
@@ -484,18 +641,29 @@ class AddLeadPage extends StatelessWidget {
                             controller.loadStates(value);
                           }
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.state.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("State"),
+                        decoration: _inputDecoration(
+                          config.labelFor('state', 'State'),
+                        ),
+
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'state',
+                              fallbackLabel: 'State',
+                            ),
 
                         items: controller.stateList.map((state) {
                           return DropdownMenuItem<String>(
@@ -512,18 +680,29 @@ class AddLeadPage extends StatelessWidget {
                             controller.loadCities(value);
                           }
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.city.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("City"),
+                        decoration: _inputDecoration(
+                          config.labelFor('city', 'City'),
+                        ),
+
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'city',
+                              fallbackLabel: 'City',
+                            ),
 
                         items: controller.cityList.map((city) {
                           return DropdownMenuItem<String>(
@@ -536,36 +715,53 @@ class AddLeadPage extends StatelessWidget {
                         onChanged: (value) {
                           controller.city.value = value;
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   field(
-                    _textField(
-                      "Pincode",
+                    _dynamicTextField(
+                      'pincode',
+                      'Pincode',
                       controller.pincodeController,
                       keyboardType: TextInputType.number,
+                      formatValidator: (v) =>
+                          LeadFieldValidator.integerFormat(v, 'Pincode'),
                     ),
                   ),
 
-                  field(_textField("Website", controller.websiteController)),
+                  field(
+                    _dynamicTextField(
+                      'website',
+                      'Website',
+                      controller.websiteController,
+                    ),
+                  ),
 
                   field(
-                    Obx(
-                      () => DropdownButtonFormField<String>(
+                    Obx(() {
+                      final config = controller.leadFieldConfig.value;
+                      return DropdownButtonFormField<String>(
                         value: controller.status.value,
 
                         isExpanded: true,
 
-                        decoration: _inputDecoration("Status *"),
+                        decoration: _inputDecoration(
+                          config.labelFor(
+                            'lead_stage_id',
+                            'Status',
+                            alwaysRequired: true,
+                          ),
+                        ),
 
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Status is required";
-                          }
-
-                          return null;
-                        },
+                        validator: (value) =>
+                            LeadFieldValidator.validateDropdown(
+                              value: value,
+                              config: config,
+                              fieldKey: 'lead_stage_id',
+                              fallbackLabel: 'Status',
+                              alwaysRequired: true,
+                            ),
 
                         items: controller.leadStageList.map((stage) {
                           return DropdownMenuItem<String>(
@@ -580,8 +776,8 @@ class AddLeadPage extends StatelessWidget {
                           // Clear previously selected date/time
                           controller.statusDateTime.value = null;
                         },
-                      ),
-                    ),
+                      );
+                    }),
                   ),
 
                   // Date & Time appears only after selecting Status
@@ -629,8 +825,9 @@ class AddLeadPage extends StatelessWidget {
                   field(_textField("PNM", controller.pnmController)),
 
                   full(
-                    _textField(
-                      "Remarks",
+                    _dynamicTextField(
+                      'remarks',
+                      'Remarks',
                       controller.remarksController,
                       maxLines: 4,
                     ),
