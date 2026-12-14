@@ -1,3 +1,5 @@
+import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/pages/profile_menu/Controller/template_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -15,6 +17,7 @@ class TemplateFormPage extends StatefulWidget {
 }
 
 class _TemplateFormPageState extends State<TemplateFormPage> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late TemplateController controller;
 
   @override
@@ -96,7 +99,9 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
 
-        child: Column(
+        child: Form(
+          key: _formKey,
+          child: Column(
           children: [
 
             // --------------------------------------------------
@@ -118,14 +123,30 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
             // --------------------------------------------------
 
             Obx(() {
+              final selectedId = controller.selectedCampaignId.value.isEmpty
+                  ? null
+                  : controller.selectedCampaignId.value;
               return DropdownButtonFormField<String>(
-                initialValue: controller.selectedCampaignId.value.isEmpty
-                    ? null
-                    : controller.selectedCampaignId.value,
+                key: ValueKey(
+                  'template-campaign-$selectedId-${controller.campaigns.length}',
+                ),
+                initialValue: selectedId,
 
-                decoration: const InputDecoration(
-                  labelText: "Campaign",
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: LeadFieldConfig.fallbackDefaults().labelFor(
+                    'campaign',
+                    'Campaign',
+                    alwaysRequired: true,
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+
+                validator: (value) => LeadFieldValidator.validateDropdown(
+                  value: value,
+                  config: LeadFieldConfig.fallbackDefaults(),
+                  fieldKey: 'campaign',
+                  fallbackLabel: 'Campaign',
+                  alwaysRequired: true,
                 ),
 
                 items: controller.campaigns.map((campaign) {
@@ -273,6 +294,9 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
                   onPressed: controller.isLoading.value
                       ? null
                       : () {
+                          if (!_formKey.currentState!.validate()) {
+                            return;
+                          }
                           if (isEdit) {
                             controller.updateTemplate(
                               widget.templateId!,
@@ -299,6 +323,7 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
               }),
             ),
           ],
+          ),
         ),
       ),
     );

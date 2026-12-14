@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
 import 'package:crm_flutter/pages/Allocations/components/campaign_dynamic_fields_widget.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
@@ -73,6 +74,9 @@ class AddLeadController extends GetxController {
 
   final RxList<PlatformFile> selectedFiles = <PlatformFile>[].obs;
 
+  final Rx<LeadFieldConfig> leadFieldConfig =
+      LeadFieldConfig.fallbackDefaults().obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -82,6 +86,16 @@ class AddLeadController extends GetxController {
     loadLeadStages();
     loadCountries();
     loadAssignUsers();
+    loadLeadFields();
+  }
+
+  Future<void> loadLeadFields() async {
+    try {
+      final res = await DioApi().getLeadFields();
+      leadFieldConfig.value = LeadFieldConfig.fromApiResponse(res);
+    } catch (_) {
+      leadFieldConfig.value = LeadFieldConfig.fallbackDefaults();
+    }
   }
 
   Future<void> pickDocuments() async {
