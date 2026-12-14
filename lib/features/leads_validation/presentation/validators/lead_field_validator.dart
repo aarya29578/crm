@@ -1,4 +1,4 @@
-import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads_validation/data/models/lead_field_config_model.dart';
 
 /// Stateless validation helpers driven by [LeadFieldConfig] (`GET /Leadfield`).
 abstract final class LeadFieldValidator {

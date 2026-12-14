@@ -1,5 +1,5 @@
-import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
-import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
+import 'package:crm_flutter/features/leads_validation/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads_validation/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/pages/profile_menu/Controller/template_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';

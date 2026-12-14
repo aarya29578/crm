@@ -12,8 +12,8 @@ import 'package:crm_flutter/api/response/location_response.dart';
 import 'package:crm_flutter/api/response/substatus_lead_stage_response.dart';
 import 'package:crm_flutter/pages/Allocations/components/searchable_sub_status_field.dart';
 import 'package:crm_flutter/common_widgets/stage_date_time_picker.dart';
-import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
-import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
+import 'package:crm_flutter/features/leads_validation/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads_validation/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 import 'package:flutter/material.dart';
 

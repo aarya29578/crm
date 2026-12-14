@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:crm_flutter/features/leads/data/models/lead_field_config_model.dart';
+import 'package:crm_flutter/features/leads_validation/data/models/lead_field_config_model.dart';
 import 'package:crm_flutter/pages/Allocations/components/campaign_dynamic_fields_widget.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';

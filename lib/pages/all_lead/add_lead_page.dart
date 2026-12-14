@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:crm_flutter/features/leads/presentation/validators/lead_field_validator.dart';
+import 'package:crm_flutter/features/leads_validation/presentation/validators/lead_field_validator.dart';
 import 'package:crm_flutter/styles/color_palette.dart';
 
 import 'add_lead_controller.dart';
