@@ -326,4 +326,11 @@ class PendingOutboundCallStore {
     final encoded = jsonEncode(archivedList.map((s) => s.toJson()).toList());
     await preferences.setString(archiveStorageKey, encoded);
   }
+
+  /// Wipes both the active pending call and archived outbound calls from disk.
+  /// Called during logout / 401 session teardown to prevent cross-account leaks.
+  Future<void> clearAll() async {
+    await preferences.remove(PendingOutboundCall.storageKey);
+    await preferences.remove(archiveStorageKey);
+  }
 }

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/api/response/all_follow_up_response.dart';
 import 'package:crm_flutter/common_widgets/notificationService.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
 import 'package:crm_flutter/helper/call_helper.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/local_storage/up_coming_followups_storage_service.dart';
 import 'package:crm_flutter/pages/bottom_navigation_bar/LeadDetailsBottomNavigationBarPage.dart';
 import 'package:flutter/material.dart';
@@ -98,8 +98,8 @@ class FollowUpController extends GetxController {
             // 🔒 SAFETY NET: skip entirely if user has logged out.
             // Handles the case where logout() runs at the same moment
             // this timer fires, before stop() gets a chance to cancel it.
-            final token = LocalStorage.sharedPreferences?.getString('token');
-            if (token == null || token.isEmpty) {
+            if (!Get.isRegistered<SessionManager>() ||
+                !await Get.find<SessionManager>().hasValidSession()) {
               return;
             }
 

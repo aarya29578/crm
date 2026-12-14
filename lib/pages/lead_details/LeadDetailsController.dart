@@ -24,9 +24,6 @@ class Leaddetailscontroller extends GetxController {
 
       final response = await DioApi().getAllLeadDetails(id);
 
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("API Response: $response");
-
       if (response.success == true) {
         // DEBUG: Check whether the API response contains timeline data.
         try {

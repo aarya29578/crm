@@ -4,12 +4,10 @@ import 'package:crm_flutter/api/response/all_lead_stage_response.dart';
 import 'package:crm_flutter/api/response/all_leads_response.dart';
 import 'package:crm_flutter/api/response/dashboard_res.dart';
 import 'package:crm_flutter/api/response/substatus_lead_stage_response.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/models/enums.dart';
 import 'package:crm_flutter/pages/Allocations/allocations_controller.dart';
 import 'package:crm_flutter/pages/home/components/date_range_picker_dialog.dart';
 import 'package:crm_flutter/pages/home/components/status_filter_dialog.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
@@ -146,8 +144,6 @@ class HomeController extends GetxController {
 
   Future<void> getAllLeads() async {
     try {
-// Old comments , before Nov 3 2026 Tuesday.
-      // print("+++++++++++++++++++++++ GET ALL LEADS");
       final response = await DioApi().getAllLeads(
         campaignId: selectedCampaignId,
       );
@@ -193,7 +189,7 @@ class HomeController extends GetxController {
     if (Get.isRegistered<UserPrefsStorage>()) {
       return Get.find<UserPrefsStorage>().userId ?? 'User';
     }
-    return LocalStorage.sharedPreferences?.getString('user_id') ?? 'User';
+    return 'User';
   }
 
   Future<void> getDashboardData({
@@ -203,11 +199,6 @@ class HomeController extends GetxController {
   }) async {
     try {
       dashboardLoading.value = PageState.loading;
-      if (kDebugMode) {
-        debugPrint(
-          '[AUTH-TRACE][DOWNSTREAM] home_getDashboardData | userId=$userId, selectedCampaignId=${selectedCampaignId ?? '<none>'}',
-        );
-      }
       final response = await DioApi().getDashboard(
         userId: userId,
         startDate: startDate,

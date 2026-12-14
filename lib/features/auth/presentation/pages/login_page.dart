@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
@@ -36,11 +35,6 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     final dynamic args = Get.arguments;
     final bool isSessionExpired = args is Map && args['sessionExpired'] == true;
-    if (kDebugMode) {
-      debugPrint(
-        '[AUTH-TRACE][AUTH-UI] login_initState | sessionExpired=$isSessionExpired, snackBarScheduled=$isSessionExpired',
-      );
-    }
     if (isSessionExpired) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -55,9 +49,6 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleLogin() async {
     final bool isValid = _formKey.currentState?.saveAndValidate() ?? false;
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-UI] login_submit_validate | isValid=$isValid');
-    }
     if (!isValid) return;
 
     final bool success = await _controller.submitLogin();
@@ -65,13 +56,7 @@ class _LoginPageState extends State<LoginPage> {
 
     if (success) {
       TextInput.finishAutofillContext();
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-UI] post_login_hooks_start | running=true');
-      }
       await _runPostLoginHooks();
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-UI] post_login_hooks_end | target=${AppRoutes.home}');
-      }
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -104,9 +89,6 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (result is String && result.isNotEmpty) {
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-UI] signup_return_prefill | email=$result');
-      }
       _controller.prefillEmail(result);
       successPopup(context, 'User registered successfully.');
     }

@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 /// Synchronous callback that returns the active campaign identifier
 /// (e.g., comma-separated campaign IDs from `HomeController.selectedCampaignId`),
@@ -44,8 +43,6 @@ class CampaignInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) {
-    bool attached = false;
-    bool skipped = false;
     try {
       if (_shouldAttachCampaign(options)) {
         final String? campaign = _campaignProvider()?.trim();
@@ -56,20 +53,11 @@ class CampaignInterceptor extends Interceptor {
             ...options.queryParameters,
             _queryParamKey: campaign,
           };
-          attached = true;
         }
-      } else {
-        skipped = true;
       }
     } catch (_) {
       // Matches legacy `dio_util.dart:37-55`: never allow a campaign lookup
       // error to block or reject an outgoing API request.
-    }
-
-    if (kDebugMode) {
-      debugPrint(
-        '[AUTH-TRACE][NET] campaign_onRequest | path=${options.path}, campaignAttached=$attached, skipped=$skipped',
-      );
     }
 
     handler.next(options);

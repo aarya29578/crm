@@ -13,8 +13,9 @@ import 'package:crm_flutter/api/response/get_whatsappSms_response.dart';
 import 'package:crm_flutter/api/response/notification_model.dart';
 import 'package:crm_flutter/api/response/substatus_lead_stage_response.dart';
 import 'package:crm_flutter/api/response/template_response.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 import 'package:dio/dio.dart';
+import 'package:get/get.dart' hide FormData, MultipartFile, Response;
 import 'package:crm_flutter/api/dio_util.dart';
 import 'package:crm_flutter/api/response/all_calls_history_response.dart';
 import 'package:crm_flutter/api/response/all_groups_response.dart';
@@ -446,10 +447,6 @@ class DioApi {
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
           response.statusCode! < 300) {
-        // Old comments , before Nov 3 2026 Tuesday.
-        // debugPrint(
-        // 'Lead detail GET /lead/$leadIdValue status=${response.statusCode}',
-        // );
         return AllLeadDetailResponse.fromJson(response.data);
       } else {
         throw Exception(
@@ -1350,12 +1347,6 @@ class DioApi {
         queryParams['lead_source_id'] = leadSourceId;
       }
 
-      if (kDebugMode) {
-        // commented on nov 26 for auth optim
-        // debugPrint(
-        //   '--- DIO REQUEST: Triggering /lead/all with queryParams: $queryParams ---',
-        // );
-      }
       final response = await DioUtil.dio.get(
         "$link/lead/all?page=$page",
         queryParameters: queryParams.isNotEmpty ? queryParams : null,
@@ -1364,15 +1355,6 @@ class DioApi {
       // print(response);
       if (response.statusCode == 200) {
         final parsedResponse = AllLeadsResponse.fromJson(response.data);
-        if (kDebugMode) {
-          final firstLead = parsedResponse.data?.isNotEmpty == true
-              ? parsedResponse.data!.first
-              : null;
-          // commented on nov 26 for auth optim
-          // debugPrint(
-          //   '--- DIO RESPONSE: URL: ${response.realUri}; First lead stage ID returned: ${firstLead?.leadStageId?.sId} ---',
-          // );
-        }
         return parsedResponse;
       } else {
         throw Exception('Failed to load lead stages: ${response.statusCode}');
@@ -1612,9 +1594,11 @@ class DioApi {
     DateTime? endDate,
   }) async {
     try {
-      final currentUserId = LocalStorage.sharedPreferences
-          ?.getString('user_Id')
-          ?.trim();
+      final currentUserId =
+          (Get.isRegistered<UserPrefsStorage>()
+                  ? Get.find<UserPrefsStorage>().userId
+                  : null)
+              ?.trim();
       if (currentUserId == null || currentUserId.isEmpty) {
         throw StateError(
           'Cannot fetch missed follow-ups without a logged-in user ID',

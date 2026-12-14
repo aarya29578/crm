@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:crm_flutter/api/dio_api.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 import 'package:crm_flutter/models/enums.dart';
 import 'package:crm_flutter/pages/Allocations/WhatsappSMS/whatsapp_sms_controller.dart';
 import 'package:flutter/material.dart';
@@ -15,8 +15,9 @@ class WhatsAppHelper {
   /// Substitutes template placeholders with customer and agent names.
   static String processTemplate(String body, {required String customerName}) {
     String message = body;
-    final agentName =
-        LocalStorage.sharedPreferences?.getString('user_name') ?? "User";
+    final agentName = Get.isRegistered<UserPrefsStorage>()
+        ? Get.find<UserPrefsStorage>().displayName
+        : 'User';
 
     message = message.replaceAll(
       RegExp(

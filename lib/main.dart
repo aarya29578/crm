@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -23,11 +22,6 @@ Future<void> main() async {
   // Initialize SharedPreferences FIRST before any service or binding reads it.
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   LocalStorage.sharedPreferences = prefs;
-  if (kDebugMode) {
-    debugPrint(
-      '[AUTH-TRACE][BOOT] config_and_prefs_ready | baseUrl=${AppConfig.baseUrl}, prefsReady=true',
-    );
-  }
 
   CallHelper.initialize();
 

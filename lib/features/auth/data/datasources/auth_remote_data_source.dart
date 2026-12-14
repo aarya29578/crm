@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import 'package:crm_flutter/core/network/interceptors/auth_interceptor.dart';
 import 'package:crm_flutter/core/network/interceptors/campaign_interceptor.dart';
@@ -34,9 +33,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<AuthResponseModel> login(LoginRequestModel request) async {
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_login_start | path=$_loginPath');
-    }
     final Response<dynamic> response = await _dio.post<dynamic>(
       _loginPath,
       data: request.toJson(),
@@ -47,9 +43,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         },
       ),
     );
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_login_response | statusCode=${response.statusCode}');
-    }
 
     final dynamic data = response.data;
     if (data is! Map) {
@@ -63,9 +56,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> register(RegisterRequestModel request) async {
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_register_start | path=$_signupPath');
-    }
     final Response<dynamic> response = await _dio.post<dynamic>(
       _signupPath,
       data: request.toJson(),
@@ -76,9 +66,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         },
       ),
     );
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_register_response | statusCode=${response.statusCode}');
-    }
 
     final dynamic data = response.data;
     if (data is Map && data['status'] != null) {
@@ -93,10 +80,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> logout() async {
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_logout_start | path=$_logoutPath');
-    }
-    final Response<dynamic> response = await _dio.post<dynamic>(
+    await _dio.post<dynamic>(
       _logoutPath,
       options: Options(
         extra: const <String, dynamic>{
@@ -105,8 +89,5 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         },
       ),
     );
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-DATA] remote_logout_response | statusCode=${response.statusCode}');
-    }
   }
 }

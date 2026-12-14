@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:crm_flutter/core/error/api_exception.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 /// Pure translator that converts raw [DioException] (and any unknown error)
 /// into our standardized [ApiException].
@@ -34,13 +33,7 @@ class DioErrorMapper {
 
   /// Translates a [DioException] into a clean, user-friendly [ApiException].
   static ApiException fromDioException(DioException error) {
-    final ApiException mapped = _mapDioException(error);
-    if (kDebugMode) {
-      debugPrint(
-        '[AUTH-TRACE][ERROR] dio_error_mapped | dioType=${error.type}, statusCode=${mapped.statusCode}, apiType=${mapped.type}, message=${mapped.message}',
-      );
-    }
-    return mapped;
+    return _mapDioException(error);
   }
 
   static ApiException _mapDioException(DioException error) {

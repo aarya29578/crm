@@ -1,5 +1,6 @@
-import 'package:crm_flutter/local_storage/local_storage.dart';
+import 'package:crm_flutter/core/session/session_manager.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:get/get.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -11,10 +12,9 @@ class NotificationService {
   // CHECK LOGIN STATUS
   // ============================================================
 
-  static bool isUserLoggedIn() {
-    final token = LocalStorage.sharedPreferences?.getString('token');
-
-    return token != null && token.isNotEmpty;
+  static Future<bool> isUserLoggedIn() async {
+    return Get.isRegistered<SessionManager>() &&
+        await Get.find<SessionManager>().hasValidSession();
   }
 
   // ============================================================
@@ -87,7 +87,7 @@ class NotificationService {
     // CHECK LOGIN
     // ----------------------------------------------------------
 
-    if (!isUserLoggedIn()) {
+    if (!await isUserLoggedIn()) {
 // Old comments , before Nov 3 2026 Tuesday.
       // print(
         // '🔕 Instant notification blocked - '
@@ -154,7 +154,7 @@ class NotificationService {
     required String body,
     required DateTime scheduledDate,
   }) async {
-    if (!isUserLoggedIn()) {
+    if (!await isUserLoggedIn()) {
 // Old comments , before Nov 3 2026 Tuesday.
       // print(
         // '🔕 Scheduled notification blocked - '

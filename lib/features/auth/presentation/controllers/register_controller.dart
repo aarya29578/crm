@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
@@ -39,15 +38,9 @@ class RegisterController extends GetxController {
   /// occurred (with [errorMessage] populated for the UI to display).
   Future<bool> submitRegister() async {
     if (isLoading.value) {
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-CTRL] submitRegister_blocked | reason=already_loading');
-      }
       return false;
     }
 
-    if (kDebugMode) {
-      debugPrint('[AUTH-TRACE][AUTH-CTRL] submitRegister_start | email=$trimmedEmail');
-    }
     errorMessage.value = null;
     isLoading.value = true;
 
@@ -58,21 +51,12 @@ class RegisterController extends GetxController {
         email: emailController.text,
         password: passwordController.text,
       );
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-CTRL] submitRegister_success | result=true');
-      }
       return true;
     } on ApiException catch (e) {
       errorMessage.value = e.message;
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-CTRL] submitRegister_failed | errorMessage=${e.message}');
-      }
       return false;
     } catch (_) {
       errorMessage.value = 'Something went wrong. Please try again.';
-      if (kDebugMode) {
-        debugPrint('[AUTH-TRACE][AUTH-CTRL] submitRegister_failed | errorMessage=${errorMessage.value}');
-      }
       return false;
     } finally {
       isLoading.value = false;

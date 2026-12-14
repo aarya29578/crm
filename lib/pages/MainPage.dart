@@ -1,8 +1,8 @@
 import 'package:crm_flutter/api/dio_api.dart';
 import 'package:crm_flutter/api/response/all_leads_response.dart' as lead_model;
 import 'package:crm_flutter/common_widgets/notificationService.dart';
+import 'package:crm_flutter/core/storage/user_prefs_storage.dart';
 import 'package:crm_flutter/helper/lead_edit_helper.dart';
-import 'package:crm_flutter/local_storage/local_storage.dart';
 import 'package:crm_flutter/pages/Allocations/components/custom_chip.dart';
 import 'package:crm_flutter/pages/Allocations/components/edit_allocation_lead_dialog.dart';
 import 'package:crm_flutter/pages/home/components/campaign_multiselect_dialog.dart';
@@ -261,11 +261,13 @@ class _MainPageState extends State<MainPage> {
     homeController.getAllLeadStage();
   }
 
-  final userName = LocalStorage.sharedPreferences?.getString('user_name');
-  final campaign = LocalStorage.sharedPreferences?.getString('user_campaign');
+  String get _displayName => Get.isRegistered<UserPrefsStorage>()
+      ? Get.find<UserPrefsStorage>().displayName
+      : 'User';
 
   @override
   Widget build(BuildContext context) {
+    final userName = _displayName;
     return Scaffold(
       backgroundColor: ColorConstants.MainPurpleBackground.withValues(
         alpha: 0.06,
@@ -282,9 +284,7 @@ class _MainPageState extends State<MainPage> {
                       SizedBox(width: 7),
                       Flexible(
                         child: Text(
-                          (userName == null || userName!.isEmpty)
-                              ? "User!"
-                              : "$userName!",
+                          "$userName!",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
